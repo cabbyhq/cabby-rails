@@ -48,7 +48,7 @@ In development, `cabby:setup` sets the server up the way the app runs:
 |---|---|---|
 | `bin` | a `cabby:` line in `Procfile.dev`, `bin/cabby` | `bin/dev`; `foreman start -f Procfile.dev` when `bin/dev` does not run `Procfile.dev` (the generator says which) |
 | `puma` | `plugin :cabby` in `config/puma.rb`, `bin/cabby` | `CABBY_IN_PUMA=1 bin/rails server` |
-| `docker` | nothing: prints a Docker Compose snippet (`ghcr.io/danig2k/cabby:0.6.0`) | `docker compose up` |
+| `docker` | nothing: prints a Docker Compose snippet (`ghcr.io/cabbyhq/cabby:0.6.0`) | `docker compose up` |
 | `skip` | nothing: prints the command | `cabby ...` |
 
 Without the option it takes `bin` when the app has a `Procfile.dev`, else `puma` when it has a
@@ -280,7 +280,7 @@ rejects those subscriptions.
 
 ## The browser client
 
-The gem carries [`@cabby/web`](https://github.com/DaniG2k/cabby-web), Cabby's browser client
+The gem carries [`@cabby/web`](https://github.com/cabbyhq/cabby-web), Cabby's browser client
 (about 3.9 KB gzipped), and its Turbo stream source (about 1.3 KB), as assets. With import maps
 there is nothing to install: `bin/rails g cabby:setup` pins the client, `bin/rails g cabby:client`
 sets it up.
@@ -403,7 +403,7 @@ is turbo-rails' own, byte for byte. The attribute is for the browser client's el
   clock ahead of Cabby's loses the broadcasts of the difference. Keep both on NTP.
 - The rest of what `since` cannot promise (repeated actions, history the server no longer keeps,
   elements joining a subscription in use, morphing) is in
-  [the client's README](https://github.com/DaniG2k/cabby-web/blob/v0.4.1/README.md#server-rendered-pages-since).
+  [the client's README](https://github.com/cabbyhq/cabby-web/blob/v0.4.1/README.md#server-rendered-pages-since).
 
 Each element reports the answer as a `cabby:history` event that bubbles, with `detail`
 `{ ok, initial }`; `initial: true` marks the answer to the first request, the one `since` asks.
@@ -430,7 +430,7 @@ On a server without a broker, a page with both loads once and fetches itself onc
 ### With a JavaScript bundler
 
 Apps that bundle JavaScript (esbuild, Vite, webpack) install the client:
-`npm install github:DaniG2k/cabby-web#v0.4.1`. `bin/rails g cabby:client` then prints the module to
+`npm install github:cabbyhq/cabby-web#v0.4.1`. `bin/rails g cabby:client` then prints the module to
 write and its import, `import "./cabby"`, first in `application.js`, before
 `@hotwired/turbo-rails`. `@rails/actioncable` keeps working too.
 

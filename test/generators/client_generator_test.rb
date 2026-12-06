@@ -167,7 +167,7 @@ class ClientGeneratorTest < Rails::Generators::TestCase
     version = Cabby::Rails::BrowserClient.version
 
     assert_includes readme, MODULE
-    assert_equal ["v#{version}"], readme.scan(%r{github:DaniG2k/cabby-web#(\S+?)`}).flatten.uniq
+    assert_equal ["v#{version}"], readme.scan(%r{github:cabbyhq/cabby-web#(\S+?)`}).flatten.uniq
     assert_includes readme, %(`bundle exec rake "client:vendor[../cabby-web,#{version}]"`)
   end
 
@@ -238,7 +238,7 @@ class ClientGeneratorTest < Rails::Generators::TestCase
     output = run_generator
 
     assert_equal before, snapshot
-    assert_includes output, "npm install github:DaniG2k/cabby-web#v#{Cabby::Rails::BrowserClient.version}"
+    assert_includes output, "npm install github:cabbyhq/cabby-web#v#{Cabby::Rails::BrowserClient.version}"
     assert_includes output, indented(MODULE)
     assert_includes output, "app/javascript/application.js, as its first import (before @hotwired/turbo-rails):\n\n" \
                             "#{indented(%(import "./cabby"\n))}"

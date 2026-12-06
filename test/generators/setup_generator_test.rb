@@ -262,7 +262,7 @@ class SetupGeneratorTest < Rails::Generators::TestCase
     output = run_generator
 
     assert_no_file "config/importmap.rb"
-    assert_includes output, "npm install github:DaniG2k/cabby-web"
+    assert_includes output, "npm install github:cabbyhq/cabby-web"
   end
 
   test "--development=bin adds the server to Procfile.dev and installs bin/cabby" do
@@ -357,7 +357,7 @@ class SetupGeneratorTest < Rails::Generators::TestCase
     compose = YAML.safe_load(snippet)
     cabby = compose.dig("services", "cabby")
 
-    assert_equal "ghcr.io/danig2k/cabby:#{Cabby::Rails::SERVER_VERSION}", cabby["image"]
+    assert_equal "ghcr.io/cabbyhq/cabby:#{Cabby::Rails::SERVER_VERSION}", cabby["image"]
     assert_equal ["8080:8080"], cabby["ports"]
     assert_equal({ "CABBY_RPC_HOST" => "http://web:3000/_cabby", "CABBY_SECRET" => "$CABBY_SECRET",
                    "CABBY_BROADCAST_ADAPTER" => "http", "CABBY_TURBO_STREAMS" => "true",
@@ -424,7 +424,7 @@ class SetupGeneratorTest < Rails::Generators::TestCase
 
     assert_equal ["How should Cabby run in development?", { limited_to: %w[bin puma docker skip], default: "puma" }],
                  asked
-    assert_includes output, "ghcr.io/danig2k/cabby"
+    assert_includes output, "ghcr.io/cabbyhq/cabby"
     assert_file "config/puma.rb", PUMA
   end
 

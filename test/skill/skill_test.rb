@@ -118,7 +118,7 @@ class SkillTest < ActiveSupport::TestCase
   end
 
   test "the versions are the ones the gem ships" do
-    images = text.scan(%r{ghcr\.io/danig2k/cabby:(\d[\w.]*\w)}).flatten.uniq
+    images = text.scan(%r{ghcr\.io/cabbyhq/cabby:(\d[\w.]*\w)}).flatten.uniq
     clients = text.scan(%r{`@cabby/web` (\d+\.\d+\.\d+)}).flatten.uniq
 
     assert_equal [Cabby::Rails::SERVER_VERSION], images
