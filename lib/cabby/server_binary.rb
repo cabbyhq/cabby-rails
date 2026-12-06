@@ -18,7 +18,7 @@ module Cabby
 
     # The releases repository: files at <repository>/releases/download/v<version>/<file>, tags
     # for git. CABBY_RELEASES_URL replaces it (a mirror that serves the same paths, or tests).
-    RELEASES_URL = "https://github.com/DaniG2k/cabby-releases".freeze
+    RELEASES_URL = "https://github.com/cabbyhq/cabby-releases".freeze
     # The tag of a stable release; v0.6.0-rc.1 is not one.
     STABLE_TAG = /\Av(\d+\.\d+\.\d+)\z/
     INSTALL_DOCS = "https://docs.cabbyhq.com/install".freeze

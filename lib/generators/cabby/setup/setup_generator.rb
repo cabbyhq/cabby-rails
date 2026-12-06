@@ -225,7 +225,7 @@ module Cabby
                 CABBY_BROADCAST_URL: http://cabby:8090/_broadcast
                 RAILS_DEVELOPMENT_HOSTS: web # the server calls the app as web:3000
             cabby:
-              image: ghcr.io/danig2k/cabby:#{Cabby::Rails::SERVER_VERSION}
+              image: ghcr.io/cabbyhq/cabby:#{Cabby::Rails::SERVER_VERSION}
               ports:
                 - "8080:8080" # ws://localhost:8080/cable
               environment:

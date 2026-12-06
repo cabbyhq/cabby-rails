@@ -13,7 +13,7 @@ class ClientVendorTest < Minitest::Test
     @target = File.join(@dir, "out")
     write("package.json", JSON.generate(name: "@cabby/web", version: "9.9.9"))
     write(".gitignore", "dist/\n")
-    FILES.each { |file, name| write("dist/#{file}", "#{banner(name)}\nexport{};\n") }
+    build("cabbyhq")
     git("init", "-q")
     git("add", ".")
     git("commit", "-q", "-m", "fixture")
@@ -24,14 +24,26 @@ class ClientVendorTest < Minitest::Test
     FileUtils.rm_rf(@dir)
   end
 
+  # Builds name the repository's current home, or its old one from before it moved.
   def test_copies_both_files_and_records_the_commit_in_each
-    ClientVendor.new(checkout: @dir, version: "9.9.9", target: @target).call
+    %w[cabbyhq DaniG2k].each do |owner|
+      FileUtils.rm_rf(@target)
+      build(owner)
+      vendor
 
-    assert_equal FILES.keys.sort, Dir.children(@target).sort
-    FILES.each do |file, name|
-      assert_equal "#{banner(name).delete_suffix(" */")} | commit #{@commit} */\nexport{};\n",
-                   File.read(File.join(@target, file))
+      assert_equal FILES.keys.sort, Dir.children(@target).sort
+      FILES.each do |file, name|
+        assert_equal "#{banner(name, owner).delete_suffix(" */")} | commit #{@commit} */\nexport{};\n",
+                     File.read(File.join(@target, file))
+      end
     end
+  end
+
+  def test_refuses_a_build_that_names_another_repository
+    build("someone")
+
+    assert_raises(ClientVendor::Error) { vendor }
+    refute_path_exists @target
   end
 
   def test_the_files_are_the_ones_the_gem_carries
@@ -72,7 +84,10 @@ class ClientVendorTest < Minitest::Test
 
   private
 
-  def banner(name) = "/*! #{name} 9.9.9 | MIT License | https://github.com/DaniG2k/cabby-web */"
+  def banner(name, owner = "cabbyhq") = "/*! #{name} 9.9.9 | MIT License | https://github.com/#{owner}/cabby-web */"
+
+  # dist/ is ignored, so a rebuild leaves the checkout clean.
+  def build(owner) = FILES.each { |file, name| write("dist/#{file}", "#{banner(name, owner)}\nexport{};\n") }
 
   def vendor(version: "9.9.9") = ClientVendor.new(checkout: @dir, version: version, target: @target).call
 

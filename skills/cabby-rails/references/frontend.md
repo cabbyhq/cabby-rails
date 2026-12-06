@@ -96,7 +96,7 @@ Without `since` the tag is turbo-rails' own. Before turning the setting on:
 - Whole seconds repeat the broadcasts of the render's second: Turbo drops a repeated `append` or
   `prepend` whose element id is already in the target (`dom_id` partials), other actions may
   apply twice. The client's README lists the rest:
-  <https://github.com/DaniG2k/cabby-web/blob/v0.4.1/README.md#server-rendered-pages-since>.
+  <https://github.com/cabbyhq/cabby-web/blob/v0.4.1/README.md#server-rendered-pages-since>.
 
 A Turbo Drive visit between pages with the same stream gets the broadcasts made while the next
 page was on its way. Each element dispatches `cabby:history` (it bubbles) with `detail`

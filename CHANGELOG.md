@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- The gem's links, the `@cabby/web` install command and the Docker image that `cabby:setup`
+  suggests point to the `cabbyhq` GitHub organization: `github.com/cabbyhq/cabby-rails` and
+  `ghcr.io/cabbyhq/cabby`. `bin/cabby` downloads from `github.com/cabbyhq/cabby-releases`.
+
 ## 0.5.2 (2026-12-02)
 
 `bin/cabby` installs Cabby 0.6.0, and `cabby:setup` gives Turbo Streams a key of their own.

@@ -11,6 +11,7 @@ class ClientVendor
   class Error < StandardError; end
 
   FILES = Cabby::Rails::BrowserClient::FILES
+  REPOSITORY = Cabby::Rails::BrowserClient::REPOSITORY
 
   def initialize(checkout:, version:, target: Cabby::Rails::BrowserClient::DIR)
     @checkout = File.expand_path(checkout)
@@ -46,8 +47,8 @@ class ClientVendor
     raise Error, "#{path} is missing: run npm run build in #{@checkout}" unless File.file?(path)
 
     source = File.read(path)
-    banner = "/*! #{name} #{@version} | MIT License | https://github.com/DaniG2k/cabby-web */\n"
-    raise Error, "#{path} was not built for #{@version}: run npm run build" unless source.start_with?(banner)
+    banner = %r{\A/\*! #{Regexp.escape(name)} #{Regexp.escape(@version)} \| MIT License \| #{REPOSITORY} \*/\n}
+    raise Error, "#{path} was not built for #{@version}: run npm run build" unless source.match?(banner)
 
     source
   end

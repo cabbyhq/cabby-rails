@@ -51,6 +51,6 @@ class BrowserClientTest < ActionDispatch::IntegrationTest
   private
 
   def banner(name)
-    %r{\A/\*! #{Regexp.escape(name)} (\d+\.\d+\.\d+) \| MIT License \| https://github\.com/DaniG2k/cabby-web \| commit ([0-9a-f]{40}) \*/\n}
+    %r{\A/\*! #{Regexp.escape(name)} (\d+\.\d+\.\d+) \| MIT License \| #{Cabby::Rails::BrowserClient::REPOSITORY} \| commit ([0-9a-f]{40}) \*/\n}
   end
 end

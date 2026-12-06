@@ -44,7 +44,7 @@ module Cabby
         append_line IMPORTMAP, Helpers.pin(name), present: /^\s*pin\s+["']#{Regexp.escape(name)}["']/
       end
 
-      def bundler_install = "npm install github:DaniG2k/cabby-web#v#{Cabby::Rails::BrowserClient.version}"
+      def bundler_install = "npm install github:cabbyhq/cabby-web#v#{Cabby::Rails::BrowserClient.version}"
 
       def turbo_loaded? = !defined?(::Turbo).nil?
     end

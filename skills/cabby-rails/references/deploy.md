@@ -1,7 +1,7 @@
 # Deploying
 
 Two processes: the app, and the Cabby server next to it. `bin/cabby` and `plugin :cabby` are for
-development; in production run the Docker image `ghcr.io/danig2k/cabby:0.6.0` (the version
+development; in production run the Docker image `ghcr.io/cabbyhq/cabby:0.6.0` (the version
 `Cabby::Rails::SERVER_VERSION` names) or an installed `cabby`.
 
 | | What to set |
@@ -31,7 +31,7 @@ env:
 
 accessories:
   cabby:
-    image: ghcr.io/danig2k/cabby:0.6.0
+    image: ghcr.io/cabbyhq/cabby:0.6.0
     host: 192.168.0.1                   # a host of the web role, or one of its own
     port: "8080:8080"                   # WebSocket /cable and /health; put TLS in front
     env:
