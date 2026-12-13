@@ -162,9 +162,10 @@ being handled, or the `X-Socket-ID` header of an HTTP request (nil outside both)
 | `nats` | `--broadcast_adapter=nats` | `nats-pure` |
 
 A refused or failed broadcast raises `Cabby::BroadcastError` (`#status` holds the HTTP status).
-Over `http`, a 503 is sent once more, after the server's `Retry-After` (2 seconds at most) or a
-quarter of a second: Cabby answers 503 to a remote disconnect it delivered but could not keep
-across restarts, which is safe to send again.
+Over `http`, a disconnect command (`Cabby.disconnect`, `remote_connections`) answered with 503
+is sent once more, after a `Retry-After` (1 second at most) or a quarter of a second: Cabby
+answers 503 to a disconnect command it delivered but could not keep across restarts, which is
+safe to send again. Other broadcasts are not sent again.
 
 ### To everyone but the sender
 

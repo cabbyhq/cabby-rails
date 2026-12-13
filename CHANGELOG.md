@@ -11,10 +11,12 @@
   (`secret`, `turbo_streams_secret` and the others it shares with the server) in its
   environment, so keys kept only in the credentials reach the server too. Commands written
   before keep working.
-- The `http` broadcaster sends a broadcast answered with 503 once more, after the server's
-  `Retry-After` (at most 2 seconds) or a quarter of a second without one, then raises
-  `Cabby::BroadcastError` as before. Cabby answers 503 to a remote disconnect it delivered but
-  could not keep across restarts; sending it again is safe.
+- With the `http` broadcaster, a disconnect command (`Cabby.disconnect`,
+  `remote_connections.where(...).disconnect`) answered with 503 is sent once more, after a
+  `Retry-After` (at most 1 second) or a quarter of a second without one, then raises
+  `Cabby::BroadcastError` as before. Cabby answers 503 to a disconnect command it delivered but
+  could not keep across restarts, so sending that command again is safe. Other broadcasts
+  answered with 503 raise at once, as before.
 - `bin/cabby` follows the redirects of an https download (the server archive and `SHA256SUMS`)
   only to https addresses: a redirect to another scheme stops the install with an error.
 
