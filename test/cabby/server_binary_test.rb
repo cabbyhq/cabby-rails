@@ -142,6 +142,15 @@ class ServerBinaryTest < Minitest::Test
     refute_path_exists File.join(@dir, "cabby")
   end
 
+  def test_a_redirect_without_a_usable_location_is_an_error
+    serve %w[0.5.8]
+    [nil, ->(_) { "https://[not an address" }].each do |location|
+      error = assert_raises(Cabby::ServerBinary::Error) { over_https("0.5.8", location: location).path }
+
+      assert_match(%r{could not download https://releases\.test/.*: a redirect}, error.message)
+    end
+  end
+
   def test_redirects_are_followed_a_few_times_only
     serve %w[0.5.8]
 
@@ -238,9 +247,10 @@ class ServerBinaryTest < Minitest::Test
   end
 
   # An installer that downloads from https://releases.test, which answers with a redirect to
-  # `redirect_to`/objects/<file>; https://objects.test serves the fake releases' files. Over
-  # plain http, as no TLS server runs here.
-  def over_https(version, redirect_to:)
+  # `redirect_to`/objects/<file> (or what `location` gives for the file; none for nil);
+  # https://objects.test serves the fake releases' files. Over plain http, as no TLS server
+  # runs here.
+  def over_https(version, redirect_to: nil, location: ->(file) { "#{redirect_to}/objects/#{file}" })
     releases = @releases.url
     installer = Cabby::ServerBinary.new(@dir, version, platform: APPLE_SILICON, releases_url: "https://releases.test",
                                                        list_tags: ->(_) { @releases.tags })
@@ -248,7 +258,7 @@ class ServerBinaryTest < Minitest::Test
       case uri.host
       when "releases.test"
         file = uri.path.delete_prefix("/releases/download/")
-        Net::HTTPFound.new("1.1", "302", "Found").tap { |response| response["location"] = "#{redirect_to}/objects/#{file}" }
+        Net::HTTPFound.new("1.1", "302", "Found").tap { |response| response["location"] = location&.call(file) }
       when "objects.test" then super(URI("#{releases}#{uri.path}"))
       else super(uri)
       end

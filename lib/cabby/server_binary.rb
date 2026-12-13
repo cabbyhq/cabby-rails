@@ -143,7 +143,7 @@ module Cabby
       return response unless response.is_a?(Net::HTTPRedirection)
       raise Error, "too many redirects from #{uri}" if redirects.zero?
 
-      location = uri + response["location"]
+      location = redirect_location(uri, response)
       if uri.scheme == "https" && location.scheme != "https"
         raise Error, "could not download #{uri}: it redirects to #{location}, which is not https"
       end
@@ -151,6 +151,14 @@ module Cabby
       fetch(location, redirects - 1)
     rescue SystemCallError, IOError, Timeout::Error, SocketError, OpenSSL::SSL::SSLError => e
       raise Error, "could not download #{uri}: #{e.message}"
+    end
+
+    def redirect_location(uri, response)
+      location = response["location"] or raise Error, "could not download #{uri}: a redirect with no Location"
+
+      uri + location
+    rescue URI::Error
+      raise Error, "could not download #{uri}: a redirect to #{location.inspect}, which is not an address"
     end
 
     def get(uri)
