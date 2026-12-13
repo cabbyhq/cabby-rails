@@ -6,11 +6,13 @@
   suggests point to the `cabbyhq` GitHub organization: `github.com/cabbyhq/cabby-rails` and
   `ghcr.io/cabbyhq/cabby`. `bin/cabby` downloads from `github.com/cabbyhq/cabby-releases`.
 - `cabby:setup` writes server commands without `--secret` and `--turbo_streams_secret`: the
-  server reads `CABBY_SECRET` and `CABBY_TURBO_STREAMS_SECRET` from its environment, so the keys
-  no longer show in a process list. `plugin :cabby` gives the server it starts the app's keys
-  (`secret`, `turbo_streams_secret` and the others it shares with the server) in its
-  environment, so keys kept only in the credentials reach the server too. Commands written
-  before keep working.
+  server reads `CABBY_SECRET` and `CABBY_TURBO_STREAMS_SECRET` from its environment.
+  `plugin :cabby` gives the server it starts the app's keys (`secret`, `turbo_streams_secret`
+  and the others it shares with the server) in its environment, so keys kept only in the
+  credentials reach the server too; a key set to `nil` in `Cabby.configure` is unset for the server. Its
+  next steps say that only `--development=puma` gives the server keys kept in the credentials.
+  The generator leaves commands it wrote before as they are, and they keep working; with
+  `plugin :cabby` or with the keys exported, the two flags can be deleted from them by hand.
 - With the `http` broadcaster, a disconnect command (`Cabby.disconnect`,
   `remote_connections.where(...).disconnect`) answered with 503 is sent once more, after a
   `Retry-After` (at most 1 second) or a quarter of a second without one, then raises

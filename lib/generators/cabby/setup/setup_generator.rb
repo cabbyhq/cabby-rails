@@ -125,10 +125,21 @@ module Cabby
 
       def keys_instructions
         exports = shared_keys.values.map { |variable| "  export #{variable}=$(bin/rails secret)" }
-        keys = shared_keys.keys.map { |key| "#{key}: ..." }.join(", ")
         what, pronoun = shared_keys.one? ? %w[secret it] : %w[keys them]
-        ["Give the app and the server the same #{what}, for example:", *exports,
-         "(or put #{pronoun} in the credentials as cabby: { #{keys} };", "config/cabby.yml reads either)."].join("\n")
+        ["Give the app and the server the same #{what}, for example:", *exports, *credentials_hint(pronoun)].join("\n")
+      end
+
+      # The credentials reach the server only through the Puma plugin; elsewhere it reads its
+      # environment alone.
+      def credentials_hint(pronoun)
+        credentials = "cabby: { #{shared_keys.keys.map { |key| "#{key}: ..." }.join(", ")} }"
+        if development == "puma"
+          ["(or put #{pronoun} in the credentials as #{credentials}:",
+           "config/cabby.yml reads either, and plugin :cabby gives #{pronoun} to the server)."]
+        else
+          ["(config/cabby.yml also reads #{pronoun} from the credentials, #{credentials},",
+           "but the server reads #{pronoun} from its environment only)."]
+        end
       end
 
       def client_suggestion
@@ -193,8 +204,8 @@ module Cabby
       end
 
       # The server's settings this app needs in development, by flag name, its keys aside: the
-      # server reads them from its environment (shared_keys), where no process list shows them.
-      # The server confirms Turbo Stream subscriptions itself, with the key the gem gives Turbo.
+      # server reads those from its environment (shared_keys). The server confirms Turbo Stream
+      # subscriptions itself, with the key the gem gives Turbo.
       def server_settings(rpc_host)
         settings = { rpc_host: rpc_host, broadcast_adapter: "http" }
         turbo_loaded? ? settings.merge(turbo_streams: true) : settings

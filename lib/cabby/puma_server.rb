@@ -49,8 +49,15 @@ module Cabby
 
     # The app's keys, as the variables the server reads, when this Puma has loaded the app (as
     # in development, where Puma runs the app in its own process): a key kept in the
-    # credentials reaches the server in its environment rather than on its command line.
-    def app_keys = Cabby.respond_to?(:config) ? Cabby.config.server_env : {}
+    # credentials reaches the server in its environment. In cluster mode without preload_app!
+    # the app loads in the workers only, and the server gets Puma's environment as it is.
+    def app_keys
+      return Cabby.config.server_env if Cabby.respond_to?(:config)
+
+      log "* Cabby: the app's Cabby settings are not loaded in this process (as in Puma's cluster " \
+          "mode without preload_app!): the server gets the keys in Puma's environment only"
+      {}
+    end
 
     # The server this Puma started before it restarted (Puma restarts by replacing its process,
     # which keeps its children). A server another Puma left running is stopped.

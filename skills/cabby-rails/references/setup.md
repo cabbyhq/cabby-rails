@@ -79,7 +79,9 @@ end
 - The server starts once Puma has booted and stops once Puma has stopped. It keeps running
   across `bin/rails restart`; Ctrl-C reaches Puma only; a server a killed Puma left running is
   stopped at the next start.
-- The server gets the app's keys in its environment, so keys kept in the credentials reach it.
+- The server gets the app's keys in its environment, so keys kept in the credentials reach it;
+  not in cluster mode without `preload_app!` (Puma logs a line), and a changed key needs Puma
+  stopped and started again (the server survives `bin/rails restart`).
 - `cabby_command` (default `bin/cabby`, run by the shell), `cabby_log` (default: Puma's
   output), `cabby_pidfile` (default `tmp/pids/cabby.pid`).
 

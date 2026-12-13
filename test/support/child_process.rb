@@ -35,6 +35,11 @@ class ChildProcess
 
   attr_reader :port
 
+  # `env`: variables the process gets besides PATH, HOME and TMPDIR.
+  def initialize(env: {})
+    @env = env
+  end
+
   def start
     3.times do
       @port = ChildProcess.free_port
@@ -65,10 +70,9 @@ class ChildProcess
 
   private
 
-  def name = self.class.name.downcase
+  attr_reader :env
 
-  # Variables the process gets besides PATH, HOME and TMPDIR.
-  def env = @env || {}
+  def name = self.class.name.downcase
 
   def ready_in_time?
     deadline = monotonic + BOOT_TIMEOUT

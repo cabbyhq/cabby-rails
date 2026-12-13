@@ -165,6 +165,15 @@ class ConfigFileTest < Minitest::Test
     assert_empty Cabby::Config.new({}).server_env
   end
 
+  # A key turned off in code while its variable is set: the server gets the variable unset.
+  def test_a_key_set_to_nil_in_code_is_unset_in_the_server_environment
+    config = Cabby::Config.new("CABBY_SECRET" => "from-the-env", "CABBY_JWT_SECRET" => "jwt")
+    config.secret = nil
+    config.jwt_secret = " "
+
+    assert_equal({ "CABBY_SECRET" => nil, "CABBY_JWT_SECRET" => nil }, config.server_env)
+  end
+
   def test_the_dummy_app_loaded_its_file_at_boot
     assert_equal "dummy-turbo-key", BOOT_CABBY_CONFIG.turbo_streams_secret
   end

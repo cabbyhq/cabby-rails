@@ -59,10 +59,10 @@ bin/cabby --rpc_host=http://localhost:3000/_cabby --broadcast_adapter=http --tur
 ```
 
 `--turbo_streams` comes with Turbo ([below](#turbo)); `--port=8080` because `bin/dev` gives each
-process a `PORT`, which the server reads. The keys stay off the command line, where a process
-list would show them: the server reads `CABBY_SECRET` and `CABBY_TURBO_STREAMS_SECRET` from its
-environment, as the app does. Through `Procfile.dev`, export them in the shell that starts
-`bin/dev`.
+process a `PORT`, which the server reads. The command passes no keys: the server reads
+`CABBY_SECRET` and `CABBY_TURBO_STREAMS_SECRET` from its environment, as the app does. Through
+`Procfile.dev`, export them in the shell that starts `bin/dev`; keys kept only in the
+credentials reach the server through `plugin :cabby` alone.
 
 **`bin/cabby`** runs the server with every argument it gets. Its first run downloads the server
 release this gem was tested with (0.6.0) into `bin/dist/` (git-ignored), checked against the
@@ -79,7 +79,14 @@ server](https://docs.cabbyhq.com/install) another way and run `cabby`.
 (Puma 6 or later). Ctrl-C reaches Puma only; the server keeps running across `bin/rails restart`;
 a server left by a killed Puma is stopped at the next start. The server gets the app's keys
 (`secret`, `turbo_streams_secret` and the others it shares with the app) in its environment, so
-keys kept in the credentials reach it too. Settings, after the plugin line:
+keys kept in the credentials reach it too, with two limits:
+
+- In cluster mode without `preload_app!`, Puma's own process does not load the app: the server
+  gets only the keys in Puma's environment, and Puma logs a line saying so.
+- The server takes the keys when it starts and keeps running across `bin/rails restart`: after
+  a change to the keys, stop Puma and start it again.
+
+Settings, after the plugin line:
 
 ```ruby
 cabby_command "bin/cabby --port=8080 ..."   # run by the shell, as in Procfile.dev (default: bin/cabby)

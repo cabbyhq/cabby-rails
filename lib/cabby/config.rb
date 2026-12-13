@@ -103,13 +103,19 @@ module Cabby
     def turbo_streams_key = explicit_or(:turbo_streams_secret) { streams_key }
 
     # The keys set here, from any layer ("none" included), as the variables the server reads
-    # them from: a server the app starts (the Puma plugin) gets them in its environment, so a
-    # key kept in the credentials reaches it and none goes on its command line.
+    # them from, for a server the app starts (the Puma plugin) in its environment: a key kept in
+    # the credentials reaches it, and a key unset here while its variable is set (nil in code)
+    # is unset for the server too.
     def server_env
-      SETTINGS.each_with_object({}) do |(name, (variables, _, kind)), env|
-        value = raw(name).to_s.strip
-        env[variables.first] = value if kind == :secret && !value.empty?
-      end
+      SETTINGS.filter_map do |name, (variables, _, kind)|
+        next unless kind == :secret
+
+        variable = variables.first
+        value = raw_text(name)
+        if !value.empty? then [variable, value]
+        elsif @env.key?(variable) then [variable, nil]
+        end
+      end.to_h
     end
 
     private
@@ -125,7 +131,7 @@ module Cabby
     # The explicit setting; nil when it is "none"; else what the block gives.
     def explicit_or(explicit)
       return setting(explicit) if setting(explicit)
-      return if raw(explicit).to_s.strip == NONE
+      return if raw_text(explicit) == NONE
 
       yield
     end
@@ -141,6 +147,8 @@ module Cabby
       normalized = normalize(name, value, kind)
       normalized.nil? ? default : normalized
     end
+
+    def raw_text(name) = raw(name).to_s.strip
 
     # A blank variable counts as unset (except where an empty value means something), so the
     # file below it still applies.

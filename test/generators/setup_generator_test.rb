@@ -456,6 +456,21 @@ class SetupGeneratorTest < Rails::Generators::TestCase
                  cabby.values_at("CABBY_SECRET", "CABBY_TURBO_STREAMS_SECRET"), "Docker Compose"
   end
 
+  # Only the Puma plugin gives the server keys the app keeps in its credentials.
+  test "the credentials hint says whether the server gets the keys from them" do
+    write("config/puma.rb", PUMA)
+    given = "config/cabby.yml reads either, and plugin :cabby gives them to the server"
+    not_given = "but the server reads them from its environment only"
+
+    assert_includes run_generator(%w[--development=puma]), given
+    %w[bin docker skip].each do |development|
+      output = run_generator(["--development=#{development}"])
+
+      assert_includes output, not_given, development
+      refute_includes output, given, development
+    end
+  end
+
   test "an app without Turbo shares the secret alone" do
     generator([], { "development" => "bin" }).define_singleton_method(:turbo_loaded?) { false }
 

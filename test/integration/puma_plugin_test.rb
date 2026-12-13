@@ -12,6 +12,7 @@ class PumaPluginTest < ActiveSupport::TestCase
   BUNDLED = Gem.loaded_specs.fetch("puma").version
   PUMAS = ["~> 6.0", "~> 7.0", "= #{BUNDLED}"].uniq { |requirement| requirement[/\d+/] }.freeze
   WAIT = 20
+  NO_APP_KEYS = "the app's Cabby settings are not loaded in this process".freeze
   GEMFILES = Dir.mktmpdir("cabby-puma-gemfiles")
   Minitest.after_run { FileUtils.rm_rf(GEMFILES) }
 
@@ -58,6 +59,7 @@ class PumaPluginTest < ActiveSupport::TestCase
       assert_equal ["started #{server} --name=from-the-shell two words"], events
       assert_equal({ "CABBY_SECRET" => "from-the-env" }, server_env, "Puma's environment, the app not configured")
       assert_includes wait_for_log(/Cabby started/), "Cabby started (pid #{server})"
+      assert_includes puma_log, NO_APP_KEYS
       assert_includes puma_log, "fake cabby is up", "the server writes to Puma's output"
 
       stop(puma)
@@ -124,6 +126,7 @@ class PumaPluginTest < ActiveSupport::TestCase
 
     assert_equal ["started #{server} --port=8080"], events
     assert_equal({ "CABBY_SECRET" => "from-the-app", "CABBY_TURBO_STREAMS_SECRET" => "t" }, server_env)
+    refute_includes wait_for_log(/Cabby started/), NO_APP_KEYS
 
     stop(puma)
   end
