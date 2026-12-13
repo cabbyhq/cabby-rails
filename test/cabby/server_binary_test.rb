@@ -122,6 +122,44 @@ class ServerBinaryTest < Minitest::Test
     assert_equal "cabby 0.5.7 (fake)\n", IO.popen([File.join(@dir, "cabby"), "--version"], &:read)
   end
 
+  def test_an_https_download_follows_redirects_to_https
+    serve %w[0.5.8]
+
+    path = over_https("0.5.8", redirect_to: "https://objects.test").path
+
+    assert_equal "cabby 0.5.8 (fake)\n", IO.popen([path, "--version"], &:read)
+    assert_equal %w[/objects/v0.5.8/cabby-0.5.8-aarch64-apple-darwin.tar.gz /objects/v0.5.8/SHA256SUMS],
+                 @releases.requests
+  end
+
+  def test_an_https_download_is_never_redirected_to_another_scheme
+    serve %w[0.5.8]
+
+    error = assert_raises(Cabby::ServerBinary::Error) { over_https("0.5.8", redirect_to: @releases.url).path }
+
+    assert_match(%r{https://releases\.test/.*redirects to http://127\.0\.0\.1:\d+/objects/.*not https}, error.message)
+    assert_empty @releases.requests, "the http address was never requested"
+    refute_path_exists File.join(@dir, "cabby")
+  end
+
+  def test_a_redirect_without_a_usable_location_is_an_error
+    serve %w[0.5.8]
+    [nil, ->(_) { "https://[not an address" }].each do |location|
+      error = assert_raises(Cabby::ServerBinary::Error) { over_https("0.5.8", location: location).path }
+
+      assert_match(%r{could not download https://releases\.test/.*: a redirect}, error.message)
+    end
+  end
+
+  def test_redirects_are_followed_a_few_times_only
+    serve %w[0.5.8]
+
+    error = assert_raises(Cabby::ServerBinary::Error) { over_https("0.5.8", redirect_to: "https://releases.test").path }
+
+    assert_match(/too many redirects/, error.message)
+    assert_empty @releases.requests
+  end
+
   def test_an_unknown_version_says_so
     serve %w[0.5.8]
 
@@ -206,6 +244,26 @@ class ServerBinaryTest < Minitest::Test
     end
     Cabby::ServerBinary.new(@dir, version, platform: platform, list_tags: list_tags,
                                            releases_url: @releases&.url || "http://127.0.0.1:1")
+  end
+
+  # An installer that downloads from https://releases.test, which answers with a redirect to
+  # `redirect_to`/objects/<file> (or what `location` gives for the file; none for nil);
+  # https://objects.test serves the fake releases' files. Over plain http, as no TLS server
+  # runs here.
+  def over_https(version, redirect_to: nil, location: ->(file) { "#{redirect_to}/objects/#{file}" })
+    releases = @releases.url
+    installer = Cabby::ServerBinary.new(@dir, version, platform: APPLE_SILICON, releases_url: "https://releases.test",
+                                                       list_tags: ->(_) { @releases.tags })
+    installer.define_singleton_method(:get) do |uri|
+      case uri.host
+      when "releases.test"
+        file = uri.path.delete_prefix("/releases/download/")
+        Net::HTTPFound.new("1.1", "302", "Found").tap { |response| response["location"] = location&.call(file) }
+      when "objects.test" then super(URI("#{releases}#{uri.path}"))
+      else super(uri)
+      end
+    end
+    installer
   end
 
   # A git repository with one commit and these tags, in the test's directory.

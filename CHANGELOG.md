@@ -20,6 +20,9 @@
   `Cabby::BroadcastError` as before. Cabby answers 503 to a disconnect command it delivered but
   could not keep across restarts, so sending that command again is safe. Other broadcasts
   answered with 503 raise at once, as before.
+- `bin/cabby` follows the redirects of an https download (the server archive and `SHA256SUMS`)
+  only to https addresses: a redirect to another scheme stops the install with an error, as a
+  redirect with no `Location`, or one that is not an address, now does too.
 
 ## 0.5.2 (2026-12-02)
 

@@ -136,17 +136,35 @@ module Cabby
       body(response)
     end
 
-    # The response to a GET, after the redirects GitHub answers downloads with.
+    # The response to a GET, after the redirects GitHub answers downloads with. An https
+    # download stays on https.
     def fetch(uri, redirects = REDIRECTS)
-      request = Net::HTTP::Get.new(uri, "User-Agent" => "cabby-rails/#{Cabby::Rails::VERSION}")
-      response = Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == "https", open_timeout: 10,
-                                                     read_timeout: 60) { |http| http.request(request) }
+      response = get(uri)
       return response unless response.is_a?(Net::HTTPRedirection)
       raise Error, "too many redirects from #{uri}" if redirects.zero?
 
-      fetch(uri + response["location"], redirects - 1)
+      location = redirect_location(uri, response)
+      if uri.scheme == "https" && location.scheme != "https"
+        raise Error, "could not download #{uri}: it redirects to #{location}, which is not https"
+      end
+
+      fetch(location, redirects - 1)
     rescue SystemCallError, IOError, Timeout::Error, SocketError, OpenSSL::SSL::SSLError => e
       raise Error, "could not download #{uri}: #{e.message}"
+    end
+
+    def redirect_location(uri, response)
+      location = response["location"] or raise Error, "could not download #{uri}: a redirect with no Location"
+
+      uri + location
+    rescue URI::Error
+      raise Error, "could not download #{uri}: a redirect to #{location.inspect}, which is not an address"
+    end
+
+    def get(uri)
+      request = Net::HTTP::Get.new(uri, "User-Agent" => "cabby-rails/#{Cabby::Rails::VERSION}")
+      Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == "https", open_timeout: 10,
+                                          read_timeout: 60) { |http| http.request(request) }
     end
 
     def body(response)
