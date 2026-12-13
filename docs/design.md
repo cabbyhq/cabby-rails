@@ -236,8 +236,12 @@ entry):
   `CABBY_BROADCAST_URL` or `broadcast_url` always wins. `Net::HTTP` only: up to 4 kept-alive
   connections shared by threads, open timeout 2 s and read timeout 5 s
   (`CABBY_BROADCAST_OPEN_TIMEOUT`, `CABBY_BROADCAST_READ_TIMEOUT`), one retry when a kept-alive
-  connection turns out closed, none after a timeout; a refusal raises `Cabby::BroadcastError`
-  with the status and the first 200 bytes of the body, never the key.
+  connection turns out closed, none after a timeout; a disconnect command answered with 503
+  (Cabby's answer to a disconnect command it delivered but could not keep, safe to send again)
+  goes once more after a `Retry-After`, at most 1 s, or 0.25 s without one
+  (`HTTP#remote_disconnect`, which `Cabby.disconnect` calls on a broadcaster that has it), and
+  no other broadcast is sent again after a 503; a refusal raises `Cabby::BroadcastError` with
+  the status and the first 200 bytes of the body, never the key.
 - **postgres**: `INSERT INTO "<schema>"."<prefix>broadcasts" (payload) VALUES ($1)` through
   `ActiveRecord::Base.with_connection`, so inside a transaction it is that transaction's
   connection and the server sees the row only if it commits (the table's statement trigger

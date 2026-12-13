@@ -61,6 +61,19 @@ class BroadcastTest < ActiveSupport::TestCase
                                    "reconnect" => false } }], @recorder.payloads
   end
 
+  test "the disconnect command goes to the broadcaster's remote_disconnect when it has one" do
+    disconnects = []
+    @recorder.define_singleton_method(:remote_disconnect) { |json| disconnects << json }
+    # A broadcaster's own disconnect (closing its connection, say) is not the command's.
+    @recorder.define_singleton_method(:disconnect) { flunk "called the broadcaster's disconnect" }
+
+    Cabby.disconnect("{}", reconnect: true)
+
+    assert_empty @recorder.sent
+    assert_equal([{ "command" => "disconnect", "payload" => { "identifier" => "{}", "reconnect" => true } }],
+                 disconnects.map { |json| JSON.parse(json) })
+  end
+
   test "the broadcaster follows the configured adapter" do
     Cabby.config = Cabby::Config.new("CABBY_SECRET" => "s3cret")
 

@@ -14,6 +14,12 @@
   `--development=puma` gives the server keys kept in the credentials.
   The generator leaves commands it wrote before as they are, and they keep working; with
   `plugin :cabby` or with the keys exported, the two flags can be deleted from them by hand.
+- With the `http` broadcaster, a disconnect command (`Cabby.disconnect`,
+  `remote_connections.where(...).disconnect`) answered with 503 is sent once more, after a
+  `Retry-After` (at most 1 second) or a quarter of a second without one, then raises
+  `Cabby::BroadcastError` as before. Cabby answers 503 to a disconnect command it delivered but
+  could not keep across restarts, so sending that command again is safe. Other broadcasts
+  answered with 503 raise at once, as before.
 
 ## 0.5.2 (2026-12-02)
 
