@@ -104,17 +104,15 @@ module Cabby
 
     # The keys set here, from any layer ("none" included), as the variables the server reads
     # them from, for a server the app starts (the Puma plugin) in its environment: a key kept in
-    # the credentials reaches it, and a key unset here while its variable is set (nil in code)
-    # is unset for the server too.
+    # the credentials reaches it, and a key with no value here while its variable is set (nil in
+    # code, a blank variable) goes empty, which the server reads as no key.
     def server_env
       SETTINGS.filter_map do |name, (variables, _, kind)|
         next unless kind == :secret
 
         variable = variables.first
         value = raw_text(name)
-        if !value.empty? then [variable, value]
-        elsif @env.key?(variable) then [variable, nil]
-        end
+        [variable, value] unless value.empty? && !@env.key?(variable)
       end.to_h
     end
 

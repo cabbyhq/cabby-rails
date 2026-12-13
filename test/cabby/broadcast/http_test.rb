@@ -82,7 +82,7 @@ class HttpBroadcastTest < Minitest::Test
   # Cabby answers 503 to a disconnect command it delivered but could not keep across restarts:
   # sending it again is safe.
   def test_a_disconnect_answered_503_is_sent_once_more_after_a_short_wait
-    broadcaster([[503, "not kept"]]).disconnect(DISCONNECT)
+    broadcaster([[503, "not kept"]]).remote_disconnect(DISCONNECT)
 
     assert_equal [DISCONNECT] * 2, @stub.requests.map(&:body)
     assert_equal [Cabby::Broadcast::HTTP::RETRY_WAIT], @waits
@@ -90,7 +90,7 @@ class HttpBroadcastTest < Minitest::Test
 
   def test_a_disconnect_answered_503_twice_is_an_error
     error = assert_raises(Cabby::BroadcastError) do
-      broadcaster([[503, "not kept"], [503, "not kept"]]).disconnect(DISCONNECT)
+      broadcaster([[503, "not kept"], [503, "not kept"]]).remote_disconnect(DISCONNECT)
     end
 
     assert_equal 503, error.status
@@ -104,7 +104,7 @@ class HttpBroadcastTest < Minitest::Test
               "Wed, 21 Oct 2026 07:28:00 GMT" => Cabby::Broadcast::HTTP::RETRY_WAIT }
     broadcaster(waits.keys.flat_map { |retry_after| [[503, "", { "Retry-After" => retry_after }], [201, ""]] })
 
-    waits.size.times { @broadcaster.disconnect(DISCONNECT) }
+    waits.size.times { @broadcaster.remote_disconnect(DISCONNECT) }
 
     assert_equal waits.values, @waits
     assert_equal 1.0, Cabby::Broadcast::HTTP::MAX_RETRY_WAIT

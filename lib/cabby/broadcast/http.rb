@@ -40,7 +40,7 @@ module Cabby
       # A disconnect command (Cabby.disconnect). Cabby answers 503 to one it delivered but could
       # not keep across restarts; sending it again is safe, so it goes once more after a short
       # wait.
-      def disconnect(json)
+      def remote_disconnect(json)
         response = post(json)
         if response.code == UNAVAILABLE
           sleep(retry_wait(response))

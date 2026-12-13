@@ -51,11 +51,11 @@ module Cabby
     end
 
     # Closes the connections whose identifiers string (as /connect answered it) is `identifier`.
-    # Through the broadcaster's own `disconnect` where it has one (the http broadcaster's sends
-    # the command again when Cabby could not keep it).
+    # Through the broadcaster's `remote_disconnect` where it has one (the http broadcaster's
+    # sends the command again when Cabby could not keep it).
     def disconnect(identifier, reconnect: true)
       json = JSON.generate(Broadcast.disconnect_command(identifier, reconnect: reconnect))
-      broadcaster.respond_to?(:disconnect) ? broadcaster.disconnect(json) : broadcaster.broadcast(json)
+      broadcaster.respond_to?(:remote_disconnect) ? broadcaster.remote_disconnect(json) : broadcaster.broadcast(json)
     end
 
     private

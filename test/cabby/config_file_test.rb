@@ -165,13 +165,16 @@ class ConfigFileTest < Minitest::Test
     assert_empty Cabby::Config.new({}).server_env
   end
 
-  # A key turned off in code while its variable is set: the server gets the variable unset.
-  def test_a_key_set_to_nil_in_code_is_unset_in_the_server_environment
-    config = Cabby::Config.new("CABBY_SECRET" => "from-the-env", "CABBY_JWT_SECRET" => "jwt")
+  # A key the app has no value for while its variable is set (nil in code, or a blank variable):
+  # the server gets the variable empty, which it reads as no key, rather than unset, which
+  # would let it read another variable for the same setting.
+  def test_a_key_the_app_has_no_value_for_is_empty_in_the_server_environment
+    config = Cabby::Config.new("CABBY_SECRET" => "from-the-env", "CABBY_JWT_SECRET" => "jwt",
+                               "CABBY_STREAMS_SECRET" => " ")
     config.secret = nil
     config.jwt_secret = " "
 
-    assert_equal({ "CABBY_SECRET" => nil, "CABBY_JWT_SECRET" => nil }, config.server_env)
+    assert_equal({ "CABBY_SECRET" => "", "CABBY_JWT_SECRET" => "", "CABBY_STREAMS_SECRET" => "" }, config.server_env)
   end
 
   def test_the_dummy_app_loaded_its_file_at_boot

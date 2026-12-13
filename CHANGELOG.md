@@ -9,8 +9,9 @@
   server reads `CABBY_SECRET` and `CABBY_TURBO_STREAMS_SECRET` from its environment.
   `plugin :cabby` gives the server it starts the app's keys (`secret`, `turbo_streams_secret`
   and the others it shares with the server) in its environment, so keys kept only in the
-  credentials reach the server too; a key set to `nil` in `Cabby.configure` is unset for the server. Its
-  next steps say that only `--development=puma` gives the server keys kept in the credentials.
+  credentials reach the server too; a key set to `nil` in `Cabby.configure` goes to the server
+  empty, which it reads as no key. `cabby:setup`'s next steps say that only
+  `--development=puma` gives the server keys kept in the credentials.
   The generator leaves commands it wrote before as they are, and they keep working; with
   `plugin :cabby` or with the keys exported, the two flags can be deleted from them by hand.
 - With the `http` broadcaster, a disconnect command (`Cabby.disconnect`,
