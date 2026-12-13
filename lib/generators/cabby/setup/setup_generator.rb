@@ -125,10 +125,21 @@ module Cabby
 
       def keys_instructions
         exports = shared_keys.values.map { |variable| "  export #{variable}=$(bin/rails secret)" }
-        keys = shared_keys.keys.map { |key| "#{key}: ..." }.join(", ")
         what, pronoun = shared_keys.one? ? %w[secret it] : %w[keys them]
-        ["Give the app and the server the same #{what}, for example:", *exports,
-         "(or put #{pronoun} in the credentials as cabby: { #{keys} };", "config/cabby.yml reads either)."].join("\n")
+        ["Give the app and the server the same #{what}, for example:", *exports, *credentials_hint(pronoun)].join("\n")
+      end
+
+      # The credentials reach the server only through the Puma plugin; elsewhere it reads its
+      # environment alone.
+      def credentials_hint(pronoun)
+        credentials = "cabby: { #{shared_keys.keys.map { |key| "#{key}: ..." }.join(", ")} }"
+        if development == "puma"
+          ["(or put #{pronoun} in the credentials as #{credentials}:",
+           "config/cabby.yml reads either, and plugin :cabby gives #{pronoun} to the server)."]
+        else
+          ["(config/cabby.yml also reads #{pronoun} from the credentials, #{credentials},",
+           "but the server reads #{pronoun} from its environment only)."]
+        end
       end
 
       def client_suggestion
@@ -192,13 +203,12 @@ module Cabby
         end
       end
 
-      # The server's settings this app needs in development, by flag name. The server confirms
-      # Turbo Stream subscriptions itself, with the key the gem gives Turbo.
+      # The server's settings this app needs in development, by flag name, its keys aside: the
+      # server reads those from its environment (shared_keys). The server confirms Turbo Stream
+      # subscriptions itself, with the key the gem gives Turbo.
       def server_settings(rpc_host)
-        settings = { rpc_host: rpc_host, secret: "$#{KEYS[:secret]}", broadcast_adapter: "http" }
-        return settings unless turbo_loaded?
-
-        settings.merge(turbo_streams: true, turbo_streams_secret: "$#{KEYS[:turbo_streams_secret]}")
+        settings = { rpc_host: rpc_host, broadcast_adapter: "http" }
+        turbo_loaded? ? settings.merge(turbo_streams: true) : settings
       end
 
       # On port 8080 whatever PORT says: bin/dev gives each process a PORT, and the server reads it.
@@ -211,8 +221,8 @@ module Cabby
         [executable, *flags].join(" ")
       end
 
-      # The server's flags as its CABBY_* variables; broadcasts on a port of their own, which
-      # the app reaches on the Compose network.
+      # The server's flags as its CABBY_* variables, with the keys the app gets too; broadcasts on
+      # a port of their own, which the app reaches on the Compose network.
       def compose_snippet
         server = server_settings("http://web:3000/_cabby").merge(http_broadcast_port: 8090).map do |name, value|
           "CABBY_#{name.upcase}: #{value == true ? %("true") : value}"
@@ -221,7 +231,7 @@ module Cabby
           services:
             web: # the app, on port 3000
               environment:
-          #{shared_keys.values.map { |variable| "      #{variable}: $#{variable}" }.join("\n")}
+          #{compose_keys.join("\n")}
                 CABBY_BROADCAST_URL: http://cabby:8090/_broadcast
                 RAILS_DEVELOPMENT_HOSTS: web # the server calls the app as web:3000
             cabby:
@@ -229,9 +239,12 @@ module Cabby
               ports:
                 - "8080:8080" # ws://localhost:8080/cable
               environment:
+          #{compose_keys.join("\n")}
           #{server.map { |line| "      #{line}" }.join("\n")}
         YAML
       end
+
+      def compose_keys = shared_keys.values.map { |variable| "      #{variable}: $#{variable}" }
 
       # Sets `adapter: cabby` in some sections of a cable.yml, line by line so comments, anchors
       # and other sections stay, and comments out the replaced adapter's settings in those

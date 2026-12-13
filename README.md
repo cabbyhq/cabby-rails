@@ -55,11 +55,14 @@ Without the option it takes `bin` when the app has a `Procfile.dev`, else `puma`
 `config/puma.rb`, else `skip`; it asks only on a terminal. The command it writes:
 
 ```sh
-bin/cabby --rpc_host=http://localhost:3000/_cabby --secret=$CABBY_SECRET --broadcast_adapter=http --turbo_streams --turbo_streams_secret=$CABBY_TURBO_STREAMS_SECRET --port=8080
+bin/cabby --rpc_host=http://localhost:3000/_cabby --broadcast_adapter=http --turbo_streams --port=8080
 ```
 
-`--turbo_streams` and `--turbo_streams_secret` come with Turbo ([below](#turbo)); `--port=8080`
-because `bin/dev` gives each process a `PORT`, which the server reads.
+`--turbo_streams` comes with Turbo ([below](#turbo)); `--port=8080` because `bin/dev` gives each
+process a `PORT`, which the server reads. The command passes no keys: the server reads
+`CABBY_SECRET` and `CABBY_TURBO_STREAMS_SECRET` from its environment, as the app does. Through
+`Procfile.dev`, export them in the shell that starts `bin/dev`; keys kept only in the
+credentials reach the server through `plugin :cabby` alone.
 
 **`bin/cabby`** runs the server with every argument it gets. Its first run downloads the server
 release this gem was tested with (0.6.0) into `bin/dist/` (git-ignored), checked against the
@@ -73,7 +76,16 @@ server](https://docs.cabbyhq.com/install) another way and run `cabby`.
 
 **`plugin :cabby`** starts the server once Puma has booted and stops it once Puma has stopped
 (Puma 6 or later). Ctrl-C reaches Puma only; the server keeps running across `bin/rails restart`;
-a server left by a killed Puma is stopped at the next start. Settings, after the plugin line:
+a server left by a killed Puma is stopped at the next start. The server gets the app's keys
+(`secret`, `turbo_streams_secret` and the others it shares with the app) in its environment, so
+keys kept in the credentials reach it too, with two limits:
+
+- In cluster mode without `preload_app!`, Puma's own process does not load the app: the server
+  gets only the keys in Puma's environment, and Puma logs a line saying so.
+- The server takes the keys when it starts and keeps running across `bin/rails restart`: after
+  a change to the keys, stop Puma and start it again.
+
+Settings, after the plugin line:
 
 ```ruby
 cabby_command "bin/cabby --port=8080 ..."   # run by the shell, as in Procfile.dev (default: bin/cabby)
@@ -84,11 +96,11 @@ cabby_pidfile "tmp/pids/cabby.pid"          # the default
 By hand, or in production:
 
 ```sh
-export CABBY_SECRET=$(bin/rails secret)        # or the credentials, see config/cabby.yml
-cabby --rpc_host=http://localhost:3000/_cabby --secret=$CABBY_SECRET
+export CABBY_SECRET=$(bin/rails secret)        # the same value as the app's (config/cabby.yml)
+cabby --rpc_host=http://localhost:3000/_cabby
 ```
 
-With Turbo, add `--turbo_streams --turbo_streams_secret=$CABBY_TURBO_STREAMS_SECRET` (see
+With Turbo, add `--turbo_streams` and give the server `CABBY_TURBO_STREAMS_SECRET` too (see
 [below](#turbo)). Cabby forwards the `Cookie` header to `connect`; list any other header it
 reads: `--headers=cookie,x-tenant`.
 
@@ -546,8 +558,8 @@ may have to change ([all of it](https://docs.cabbyhq.com/upgrading-to-0-6)):
 Run two processes: the app, and `cabby` next to it.
 
 - Same `CABBY_SECRET` for both, and with Turbo the same `CABBY_TURBO_STREAMS_SECRET`.
-- `cabby --rpc_host=http://<app, internal address>/_cabby --secret=$CABBY_SECRET`, plus
-  `--turbo_streams` with Turbo and the `--broadcast_adapter` you use.
+- `cabby --rpc_host=http://<app, internal address>/_cabby`, plus `--turbo_streams` with Turbo
+  and the `--broadcast_adapter` you use; the server reads its keys from its environment.
 - `CABBY_URL=wss://<the public address of cabby>/cable` in the app, so pages point at Cabby.
 - Cabby's health check is `GET /health`.
 

@@ -11,10 +11,9 @@ with (`turbo_streams_secret`, else `streams_secret`, else `secret`). Run the ser
 subscriptions itself, with no call to the app.
 
 Turbo gets a key of its own: the same `CABBY_TURBO_STREAMS_SECRET` for the app (the gem reads
-it, and `config/cabby.yml` from `cabby:setup` names it) and the server (it reads it too;
-`cabby:setup` also passes `--turbo_streams_secret=$CABBY_TURBO_STREAMS_SECRET`). With the
-secret's key a Turbo Streams name is also a `$pubsub` signed name, which gives its viewer the
-stream's presence, and the server logs at startup:
+it, and `config/cabby.yml` from `cabby:setup` names it) and the server (it reads it too, from
+its environment). With the secret's key a Turbo Streams name is also a `$pubsub` signed name,
+which gives its viewer the stream's presence, and the server logs at startup:
 
 ```text
 WRN Turbo Streams signed names are also accepted by $pubsub (the same key verifies them), where they give presence on their stream; set --turbo_streams_secret to a key of its own

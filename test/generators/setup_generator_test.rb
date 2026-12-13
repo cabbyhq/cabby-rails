@@ -52,9 +52,10 @@ class SetupGeneratorTest < Rails::Generators::TestCase
     pidfile ENV["PIDFILE"] if ENV["PIDFILE"]
   RUBY
 
-  # The server as this app needs it in development (the dummy app has Turbo).
-  COMMAND = "bin/cabby --rpc_host=http://localhost:3000/_cabby --secret=$CABBY_SECRET --broadcast_adapter=http " \
-            "--turbo_streams --turbo_streams_secret=$CABBY_TURBO_STREAMS_SECRET --port=8080".freeze
+  # The server as this app needs it in development (the dummy app has Turbo); it reads its keys
+  # from the environment.
+  COMMAND = "bin/cabby --rpc_host=http://localhost:3000/_cabby --broadcast_adapter=http --turbo_streams " \
+            "--port=8080".freeze
   # Values for the variables the app and the server read their keys from.
   KEYS = { "CABBY_SECRET" => "the-secret", "CABBY_TURBO_STREAMS_SECRET" => "the-turbo-key" }.freeze
 
@@ -79,7 +80,8 @@ class SetupGeneratorTest < Rails::Generators::TestCase
       assert_includes cable, "polling_interval: 0.1.seconds"
     end
     assert_match(%r{update\s+config/cable.yml}, output)
-    assert_includes output, "cabby --rpc_host=http://localhost:3000/_cabby --secret=$CABBY_SECRET"
+    assert_includes output, "cabby --rpc_host=http://localhost:3000/_cabby --broadcast_adapter=http"
+    refute_match(/--\w*secret/, output)
     assert_includes output, "export CABBY_SECRET=$(bin/rails secret)"
     assert_includes output, "export CABBY_TURBO_STREAMS_SECRET=$(bin/rails secret)"
     assert_includes output, "cabby: { secret: ..., turbo_streams_secret: ... }"
@@ -429,7 +431,8 @@ class SetupGeneratorTest < Rails::Generators::TestCase
   end
 
   # The app signs with exactly the keys the server verifies with, whichever way the server runs,
-  # and its Turbo Streams key is not the secret, the $pubsub key.
+  # and its Turbo Streams key is not the secret, the $pubsub key. No command line holds a key:
+  # the server reads them from the same variables as the app.
   test "config/cabby.yml and every server setup take the keys from the same variables" do
     write("config/puma.rb", PUMA)
     docker = run_generator %w[--development=docker]
@@ -443,9 +446,8 @@ class SetupGeneratorTest < Rails::Generators::TestCase
     { "Procfile.dev" => File.read(File.join(destination_root, "Procfile.dev"))[/^cabby: (.*)$/, 1],
       "config/puma.rb" => File.read(File.join(destination_root, "config/puma.rb"))[/cabby_command "(.*)"/, 1],
       "the printed command" => skip_output[/^\s*(cabby --rpc_host=.*)$/, 1] }.each do |where, command|
-      flags = server_flags(command, KEYS)
-
-      assert_equal [app.secret, app.turbo_streams_key], flags.values_at("secret", "turbo_streams_secret"), where
+      assert_includes command, "--rpc_host=", where
+      refute_match(/secret|\$/, command, where)
     end
     in_compose = compose.transform_values { |service| service["environment"].transform_values { |v| expand(v, KEYS) } }
     cabby = in_compose.fetch("cabby")
@@ -454,13 +456,28 @@ class SetupGeneratorTest < Rails::Generators::TestCase
                  cabby.values_at("CABBY_SECRET", "CABBY_TURBO_STREAMS_SECRET"), "Docker Compose"
   end
 
+  # Only the Puma plugin gives the server keys the app keeps in its credentials.
+  test "the credentials hint says whether the server gets the keys from them" do
+    write("config/puma.rb", PUMA)
+    given = "config/cabby.yml reads either, and plugin :cabby gives them to the server"
+    not_given = "but the server reads them from its environment only"
+
+    assert_includes run_generator(%w[--development=puma]), given
+    %w[bin docker skip].each do |development|
+      output = run_generator(["--development=#{development}"])
+
+      assert_includes output, not_given, development
+      refute_includes output, given, development
+    end
+  end
+
   test "an app without Turbo shares the secret alone" do
     generator([], { "development" => "bin" }).define_singleton_method(:turbo_loaded?) { false }
 
     output = capture(:stdout) { generator.invoke_all }
 
     assert_file "Procfile.dev", "web: bin/rails server\ncabby: bin/cabby --rpc_host=http://localhost:3000/_cabby " \
-                                "--secret=$CABBY_SECRET --broadcast_adapter=http --port=8080\n"
+                                "--broadcast_adapter=http --port=8080\n"
     assert_file("config/cabby.yml") { |yaml| refute_includes yaml, "turbo_streams_secret" }
     assert_includes output, "export CABBY_SECRET=$(bin/rails secret)"
     assert_includes output, "cabby: { secret: ... }"
@@ -471,11 +488,11 @@ class SetupGeneratorTest < Rails::Generators::TestCase
     skip CabbyServer.skip_message unless CabbyServer.bin
     run_generator %w[--development=bin]
     command = File.read(File.join(destination_root, "Procfile.dev"))[/^cabby: (.*)$/, 1]
-    flags = Shellwords.split(expand(command, KEYS)).drop(1).grep_v(/\A--port=/)
+    flags = Shellwords.split(command).drop(1).grep_v(/\A--port=/)
     warning = "signed names are also accepted by"
 
-    generated = CabbyServer.new(*flags).start
-    shared = CabbyServer.new(*flags.grep_v(/\A--turbo_streams_secret=/)).start
+    generated = CabbyServer.new(*flags, env: KEYS).start
+    shared = CabbyServer.new(*flags, env: KEYS.slice("CABBY_SECRET")).start
 
     refute_includes generated.log_text, warning
     assert_includes shared.log_text, warning, "the warning of one key for both"
@@ -515,14 +532,6 @@ class SetupGeneratorTest < Rails::Generators::TestCase
 
   # `text` with each $VARIABLE replaced by its value in `env`, as a shell or Docker Compose does.
   def expand(text, env) = text.to_s.gsub(/\$(\w+)/) { env.fetch(Regexp.last_match(1)) }
-
-  # The flags of a cabby command line run in a shell with `env`, by name.
-  def server_flags(command, env)
-    Shellwords.split(expand(command, env)).grep(/\A--/).to_h do |flag|
-      name, value = flag.delete_prefix("--").split("=", 2)
-      [name, value || true]
-    end
-  end
 
   def adapters(yaml)
     data = YAML.safe_load(yaml.gsub(/<%=.*?%>/, "x"), aliases: true)

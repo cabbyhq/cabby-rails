@@ -13,7 +13,11 @@ ERR WebSocket session failed ... error="failed to authenticate, cause: rpc error
 ```
 
 The server's `--secret` (or `--http_rpc_secret`) does not match the app's. Give both the same
-`CABBY_SECRET`, from the same shell or the same secrets file. Outside development and test, an
+`CABBY_SECRET`, from the same shell or the same secrets file. A padded value is another key:
+the gem strips spaces and a trailing carriage return (an env file with Windows line endings)
+from a `CABBY_*` value, and the server takes the value as it is. With `plugin :cabby`, a key
+changed in the credentials reaches the server once Puma stops and starts again, not after
+`bin/rails restart`. Outside development and test, an
 app with no secret at all refuses every call, and says so at boot and at each call:
 
 ```rails-log

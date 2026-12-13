@@ -37,7 +37,7 @@ module Cabby
       output = @log ? { out: [@log, "a"], err: %i[child out] } : {}
       FileUtils.mkdir_p(File.dirname(@log)) if @log
       # exec: the shell becomes the server, so the pid is the server's.
-      pid = Process.spawn("/bin/sh", "-c", "exec #{@command}", pgroup: true, **output)
+      pid = Process.spawn(app_keys, "/bin/sh", "-c", "exec #{@command}", pgroup: true, **output)
       FileUtils.mkdir_p(File.dirname(@pidfile))
       File.write(@pidfile, pid.to_s)
       log "* Cabby started (pid #{pid}): #{@command}"
@@ -45,6 +45,18 @@ module Cabby
     rescue SystemCallError => e
       log "! Cabby did not start (#{@command}): #{e.message}"
       nil
+    end
+
+    # The app's keys, as the variables the server reads, when this Puma has loaded the app (as
+    # in development, where Puma runs the app in its own process): a key kept in the
+    # credentials reaches the server in its environment. In cluster mode without preload_app!
+    # the app loads in the workers only, and the server gets Puma's environment as it is.
+    def app_keys
+      return Cabby.config.server_env if Cabby.respond_to?(:config)
+
+      log "* Cabby: the app's Cabby settings are not loaded in this process (as in Puma's cluster " \
+          "mode without preload_app!): the server gets the keys in Puma's environment only"
+      {}
     end
 
     # The server this Puma started before it restarted (Puma restarts by replacing its process,

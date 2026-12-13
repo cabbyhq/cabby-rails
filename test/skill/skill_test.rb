@@ -4,6 +4,7 @@ require "rails/generators"
 require "generators/cabby/setup/setup_generator"
 require "generators/cabby/client/client_generator"
 require "cabby/rails/rubocop"
+require "puma/dsl" # Puma's settings, which the skill names (preload_app!)
 require "puma/plugin/cabby"
 require "support/cabby_server"
 require "support/skill_files"

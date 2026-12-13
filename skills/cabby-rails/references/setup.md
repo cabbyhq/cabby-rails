@@ -37,13 +37,14 @@ It ends with what is left to do: the keys, and how to start the server. It then 
 On a terminal it asks; without one (a script, an agent's shell) it takes the default. Pass the
 option to choose.
 
-The command it writes, with `--turbo_streams` and `--turbo_streams_secret` only when Turbo is
-loaded:
+The command it writes, with `--turbo_streams` only when Turbo is loaded:
 
 ```sh
-bin/cabby --rpc_host=http://localhost:3000/_cabby --secret=$CABBY_SECRET --broadcast_adapter=http --turbo_streams --turbo_streams_secret=$CABBY_TURBO_STREAMS_SECRET --port=8080
+bin/cabby --rpc_host=http://localhost:3000/_cabby --broadcast_adapter=http --turbo_streams --port=8080
 ```
 
+- No keys on the command line: the server reads `CABBY_SECRET` and `CABBY_TURBO_STREAMS_SECRET`
+  from its environment, as the app does. With `Procfile.dev`, export them where `bin/dev` runs.
 - `--port=8080`: the server also reads `PORT`, which `bin/dev` sets for each process.
 - `--broadcast_adapter=http`: without it the server also looks for Redis.
 - More flags go on that line (in `Procfile.dev`, or in `cabby_command` in `config/puma.rb`):
@@ -71,13 +72,16 @@ What `--development=puma` adds to `config/puma.rb`:
 # Run the Cabby server with Puma in development: CABBY_IN_PUMA=1 bin/rails server
 if ENV["CABBY_IN_PUMA"]
   plugin :cabby
-  cabby_command "bin/cabby --rpc_host=http://localhost:3000/_cabby --secret=$CABBY_SECRET --broadcast_adapter=http --turbo_streams --turbo_streams_secret=$CABBY_TURBO_STREAMS_SECRET --port=8080"
+  cabby_command "bin/cabby --rpc_host=http://localhost:3000/_cabby --broadcast_adapter=http --turbo_streams --port=8080"
 end
 ```
 
 - The server starts once Puma has booted and stops once Puma has stopped. It keeps running
   across `bin/rails restart`; Ctrl-C reaches Puma only; a server a killed Puma left running is
   stopped at the next start.
+- The server gets the app's keys in its environment, so keys kept in the credentials reach it;
+  not in cluster mode without `preload_app!` (Puma logs a line), and a changed key needs Puma
+  stopped and started again (the server survives `bin/rails restart`).
 - `cabby_command` (default `bin/cabby`, run by the shell), `cabby_log` (default: Puma's
   output), `cabby_pidfile` (default `tmp/pids/cabby.pid`).
 
