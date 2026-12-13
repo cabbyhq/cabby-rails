@@ -5,6 +5,12 @@
 - The gem's links, the `@cabby/web` install command and the Docker image that `cabby:setup`
   suggests point to the `cabbyhq` GitHub organization: `github.com/cabbyhq/cabby-rails` and
   `ghcr.io/cabbyhq/cabby`. `bin/cabby` downloads from `github.com/cabbyhq/cabby-releases`.
+- `cabby:setup` writes server commands without `--secret` and `--turbo_streams_secret`: the
+  server reads `CABBY_SECRET` and `CABBY_TURBO_STREAMS_SECRET` from its environment, so the keys
+  no longer show in a process list. `plugin :cabby` gives the server it starts the app's keys
+  (`secret`, `turbo_streams_secret` and the others it shares with the server) in its
+  environment, so keys kept only in the credentials reach the server too. Commands written
+  before keep working.
 
 ## 0.5.2 (2026-12-02)
 

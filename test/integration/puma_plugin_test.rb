@@ -6,7 +6,7 @@ require "support/cabby_server"
 # `plugin :cabby` in a real Puma process, for each Puma major version installed here (the
 # bundled one, and Puma 6 and 7 when `gem install puma -v "~> 6.0"` and "~> 7.0" put them
 # there). The server is a small script that records its pid, arguments and the signals it gets
-# in FAKE_CABBY_EVENTS.
+# in FAKE_CABBY_EVENTS, and its CABBY_* variables in a file next to that.
 class PumaPluginTest < ActiveSupport::TestCase
   LIB = File.expand_path("../../lib", __dir__)
   BUNDLED = Gem.loaded_specs.fetch("puma").version
@@ -17,7 +17,9 @@ class PumaPluginTest < ActiveSupport::TestCase
 
   FAKE_SERVER = <<~RUBY.freeze
     #!#{Gem.ruby}
+    require "json"
     note = ->(line) { File.open(ENV.fetch("FAKE_CABBY_EVENTS"), "a") { |f| f.puts(line) } }
+    File.write("\#{ENV.fetch("FAKE_CABBY_EVENTS")}.env", JSON.generate(ENV.select { |name, _| name.start_with?("CABBY_") }))
     note.call("started \#{Process.pid} \#{ARGV.join(" ")}")
     trap("INT") { note.call("INT") }
     trap("TERM") { note.call("TERM"); exit }
@@ -50,10 +52,11 @@ class PumaPluginTest < ActiveSupport::TestCase
     major = requirement[/\d+/]
 
     define_method(:"test_puma_#{major}_starts_the_server_after_boot_and_stops_it_after_puma") do
-      puma = start_puma(requirement, %(cabby_command "#{fake} --secret=$CABBY_SECRET 'two words'"))
+      puma = start_puma(requirement, %(cabby_command "#{fake} --name=$FAKE_CABBY_NAME 'two words'"))
       server = server_pid
 
-      assert_equal ["started #{server} --secret=from-the-env two words"], events
+      assert_equal ["started #{server} --name=from-the-shell two words"], events
+      assert_equal({ "CABBY_SECRET" => "from-the-env" }, server_env, "Puma's environment, the app not configured")
       assert_includes wait_for_log(/Cabby started/), "Cabby started (pid #{server})"
       assert_includes puma_log, "fake cabby is up", "the server writes to Puma's output"
 
@@ -105,6 +108,24 @@ class PumaPluginTest < ActiveSupport::TestCase
       refute_equal left, server_pid(other_than: left)
       refute alive?(left)
     end
+  end
+
+  # As in a Rails app keeping its keys in the credentials: Puma loaded the app, which has keys
+  # its environment does not.
+  def test_the_app_keys_reach_the_server_in_its_environment_not_its_command_line
+    write("config.ru", <<~RUBY)
+      module Cabby
+        def self.config = Struct.new(:server_env).new({ "CABBY_SECRET" => "from-the-app", "CABBY_TURBO_STREAMS_SECRET" => "t" })
+      end
+      run ->(_) { [200, {}, ["ok"]] }
+    RUBY
+    puma = start_puma(PUMAS.last, %(cabby_command "#{fake} --port=8080"))
+    server = server_pid
+
+    assert_equal ["started #{server} --port=8080"], events
+    assert_equal({ "CABBY_SECRET" => "from-the-app", "CABBY_TURBO_STREAMS_SECRET" => "t" }, server_env)
+
+    stop(puma)
   end
 
   def test_bin_rails_restart_keeps_the_server_running
@@ -198,7 +219,8 @@ class PumaPluginTest < ActiveSupport::TestCase
     RUBY
     boots = puma_log.scan("Use Ctrl-C to stop").size
     pid = Bundler.with_unbundled_env do
-      Process.spawn({ "BUNDLE_GEMFILE" => gemfile, "CABBY_SECRET" => "from-the-env", "FAKE_CABBY_EVENTS" => @events },
+      Process.spawn({ "BUNDLE_GEMFILE" => gemfile, "CABBY_SECRET" => "from-the-env", "FAKE_CABBY_EVENTS" => @events,
+                      "FAKE_CABBY_NAME" => "from-the-shell" },
                     "bundle", "exec", "puma", "-C", "puma.rb", "config.ru",
                     chdir: @dir, pgroup: true, out: [@puma_log, "a"], err: %i[child out])
     end
@@ -253,6 +275,9 @@ class PumaPluginTest < ActiveSupport::TestCase
     pid = File.read(path).to_i if File.exist?(path)
     pid if pid&.positive?
   end
+
+  # The keys the server got in its environment.
+  def server_env = JSON.parse(File.read("#{@events}.env")).slice("CABBY_SECRET", "CABBY_TURBO_STREAMS_SECRET")
 
   def events = File.exist?(@events) ? File.readlines(@events, chomp: true) : []
 

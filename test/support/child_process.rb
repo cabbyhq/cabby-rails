@@ -40,8 +40,8 @@ class ChildProcess
       @port = ChildProcess.free_port
       @log = Tempfile.new([name, ".log"])
       # Servers read settings from their environment: nothing from the developer's shell leaks in.
-      @pid = Process.spawn(ENV.slice("PATH", "HOME", "TMPDIR"), *command, out: @log.path, err: @log.path,
-                                                                          pgroup: true, unsetenv_others: true)
+      @pid = Process.spawn(ENV.slice("PATH", "HOME", "TMPDIR").merge(env), *command,
+                           out: @log.path, err: @log.path, pgroup: true, unsetenv_others: true)
       ChildProcess.running << self
       return self if ready_in_time?
 
@@ -66,6 +66,9 @@ class ChildProcess
   private
 
   def name = self.class.name.downcase
+
+  # Variables the process gets besides PATH, HOME and TMPDIR.
+  def env = @env || {}
 
   def ready_in_time?
     deadline = monotonic + BOOT_TIMEOUT

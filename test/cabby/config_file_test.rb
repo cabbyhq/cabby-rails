@@ -147,6 +147,24 @@ class ConfigFileTest < Minitest::Test
     assert_nil assigned.turbo_streams_key
   end
 
+  # What the Puma plugin gives the server it starts: keys from the file (the credentials) reach
+  # the server as the variables it reads, "none" included; other settings stay out.
+  def test_the_keys_for_the_server_environment
+    config = config_with(<<~YAML, "development", "CABBY_JWT_SECRET" => "from-the-env", "CABBY_URL" => "ws://x")
+      development:
+        secret: from-the-credentials
+        turbo_streams_secret: none
+        streams_secret: " "
+        broadcast_adapter: redis
+    YAML
+    config.broadcast_key = "assigned"
+
+    assert_equal({ "CABBY_SECRET" => "from-the-credentials", "CABBY_BROADCAST_KEY" => "assigned",
+                   "CABBY_TURBO_STREAMS_SECRET" => "none", "CABBY_JWT_SECRET" => "from-the-env" },
+                 config.server_env)
+    assert_empty Cabby::Config.new({}).server_env
+  end
+
   def test_the_dummy_app_loaded_its_file_at_boot
     assert_equal "dummy-turbo-key", BOOT_CABBY_CONFIG.turbo_streams_secret
   end

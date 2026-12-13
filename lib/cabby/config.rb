@@ -102,6 +102,16 @@ module Cabby
 
     def turbo_streams_key = explicit_or(:turbo_streams_secret) { streams_key }
 
+    # The keys set here, from any layer ("none" included), as the variables the server reads
+    # them from: a server the app starts (the Puma plugin) gets them in its environment, so a
+    # key kept in the credentials reaches it and none goes on its command line.
+    def server_env
+      SETTINGS.each_with_object({}) do |(name, (variables, _, kind)), env|
+        value = raw(name).to_s.strip
+        env[variables.first] = value if kind == :secret && !value.empty?
+      end
+    end
+
     private
 
     def merged_section(path, sections, environment)

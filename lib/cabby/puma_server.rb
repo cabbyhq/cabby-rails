@@ -37,7 +37,7 @@ module Cabby
       output = @log ? { out: [@log, "a"], err: %i[child out] } : {}
       FileUtils.mkdir_p(File.dirname(@log)) if @log
       # exec: the shell becomes the server, so the pid is the server's.
-      pid = Process.spawn("/bin/sh", "-c", "exec #{@command}", pgroup: true, **output)
+      pid = Process.spawn(app_keys, "/bin/sh", "-c", "exec #{@command}", pgroup: true, **output)
       FileUtils.mkdir_p(File.dirname(@pidfile))
       File.write(@pidfile, pid.to_s)
       log "* Cabby started (pid #{pid}): #{@command}"
@@ -46,6 +46,11 @@ module Cabby
       log "! Cabby did not start (#{@command}): #{e.message}"
       nil
     end
+
+    # The app's keys, as the variables the server reads, when this Puma has loaded the app (as
+    # in development, where Puma runs the app in its own process): a key kept in the
+    # credentials reaches the server in its environment rather than on its command line.
+    def app_keys = Cabby.respond_to?(:config) ? Cabby.config.server_env : {}
 
     # The server this Puma started before it restarted (Puma restarts by replacing its process,
     # which keeps its children). A server another Puma left running is stopped.

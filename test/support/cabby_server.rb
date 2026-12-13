@@ -14,10 +14,12 @@ class CabbyServer < ChildProcess
 
   attr_reader :broadcast_port
 
-  # `separate_broadcast_port: true` serves broadcasts on a port of their own.
-  def initialize(*args, separate_broadcast_port: false)
+  # `separate_broadcast_port: true` serves broadcasts on a port of their own; `env` holds
+  # CABBY_* variables the server gets in its environment.
+  def initialize(*args, env: {}, separate_broadcast_port: false)
     super()
     @args = args
+    @env = env
     @separate_broadcast_port = separate_broadcast_port
   end
 

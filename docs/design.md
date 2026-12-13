@@ -319,12 +319,14 @@ commented out under a note, since the cabby adapter reads none of them; after a 
 when the section has no adapter of its own; the result is parsed and checked, and a file of another shape is left as it is with a line
 saying what to change), creates `config/cable.yml` when there is none, mounts `/_cabby` in
 `config/routes.rb` once, and prints the matching command: `cabby
---rpc_host=http://localhost:3000/_cabby --secret=$CABBY_SECRET`, with `--turbo_streams
---turbo_streams_secret=$CABBY_TURBO_STREAMS_SECRET` when Turbo is loaded. Turbo gets a key of its
-own because with the secret's a Turbo Streams name is also a `$pubsub` signed name, which gives
-presence on its stream (Cabby 0.6 warns at startup); the Docker Compose snippet gives both
-variables to the app and the server alike, and a test checks that every setup agrees with the
-file.
+--rpc_host=http://localhost:3000/_cabby`, with `--turbo_streams` when Turbo is loaded. The
+command holds no key, where a process list would show it: the server reads `CABBY_SECRET` and
+`CABBY_TURBO_STREAMS_SECRET` from its environment, and the Puma plugin gives the server it starts
+the app's keys there (`Cabby::Config#server_env`), so keys kept in the credentials reach it.
+Turbo gets a key of its own because with the secret's a Turbo Streams name is also a `$pubsub`
+signed name, which gives presence on its stream (Cabby 0.6 warns at startup); the Docker Compose
+snippet gives both variables to the app and the server alike, and a test checks that every setup
+agrees with the file.
 
 `bin/rails g cabby:client` writes `app/javascript/cabby.js` (the `@cabby/web` client on the URL
 the layout renders, with `refreshToken` when a layout renders a token, and `startTurboStreams`
