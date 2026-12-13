@@ -11,6 +11,11 @@ module Cabby
       TIMEOUTS = [Net::OpenTimeout, Net::ReadTimeout, Net::WriteTimeout].freeze
       MAX_IDLE = 4
       EXCERPT = 200
+      # Cabby answers 503 to a remote disconnect it delivered but could not keep across restarts:
+      # sent once more after Retry-After (bounded), or a short wait without one.
+      UNAVAILABLE = "503".freeze
+      RETRY_WAIT = 0.25
+      MAX_RETRY_WAIT = 2.0
 
       attr_reader :url
 
@@ -29,7 +34,12 @@ module Cabby
       end
 
       def broadcast(json)
-        check(post(json))
+        response = post(json)
+        if response.code == UNAVAILABLE
+          sleep(retry_wait(response))
+          response = post(json)
+        end
+        check(response)
       end
 
       def shutdown
@@ -61,6 +71,11 @@ module Cabby
         headers = { "Content-Type" => "application/json" }
         headers["Authorization"] = "Bearer #{@key}" if @key
         Net::HTTP::Post.new(@url.request_uri, headers).tap { |r| r.body = json }
+      end
+
+      # Retry-After in seconds, within 0..MAX_RETRY_WAIT; RETRY_WAIT without one (or with a date).
+      def retry_wait(response)
+        Float(response["Retry-After"], exception: false)&.clamp(0.0, MAX_RETRY_WAIT) || RETRY_WAIT
       end
 
       def check(response)

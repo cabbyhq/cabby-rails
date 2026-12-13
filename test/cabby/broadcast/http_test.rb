@@ -67,6 +67,37 @@ class HttpBroadcastTest < Minitest::Test
 
     assert_equal 500, error.status
     assert_operator error.message.size, :<, 400
+    assert_equal 1, @stub.requests.size, "not sent again"
+  end
+
+  # Cabby answers 503 to a remote disconnect it delivered but could not keep: sending it again
+  # is safe.
+  def test_a_503_is_sent_once_more_after_a_short_wait
+    broadcaster([[503, "not kept"]]).broadcast(JSON_BODY)
+
+    assert_equal [JSON_BODY] * 2, @stub.requests.map(&:body)
+    assert_equal [Cabby::Broadcast::HTTP::RETRY_WAIT], @waits
+  end
+
+  def test_a_second_503_is_an_error
+    error = assert_raises(Cabby::BroadcastError) do
+      broadcaster([[503, "not kept"], [503, "not kept"]]).broadcast(JSON_BODY)
+    end
+
+    assert_equal 503, error.status
+    assert_match(/503.*not kept/, error.message)
+    assert_equal 2, @stub.requests.size
+    assert_equal 1, @waits.size
+  end
+
+  def test_the_wait_before_the_retry_follows_retry_after_up_to_a_bound
+    { "1" => 1.0, "0" => 0.0, "3600" => Cabby::Broadcast::HTTP::MAX_RETRY_WAIT,
+      "Wed, 21 Oct 2026 07:28:00 GMT" => Cabby::Broadcast::HTTP::RETRY_WAIT }.each do |retry_after, wait|
+      broadcaster([[503, "", { "Retry-After" => retry_after }]]).broadcast(JSON_BODY)
+
+      assert_equal [wait], @waits, retry_after
+      teardown
+    end
   end
 
   def test_a_read_timeout_is_an_error_and_not_retried
@@ -93,8 +124,12 @@ class HttpBroadcastTest < Minitest::Test
 
   private
 
+  # The broadcaster's waits are recorded rather than slept.
   def broadcaster(script = [], key: nil, read_timeout: 2)
     @stub = StubHttp.new(script)
     @broadcaster = Cabby::Broadcast::HTTP.new(url: @stub.url, key: key, open_timeout: 1, read_timeout: read_timeout)
+    waits = @waits = []
+    @broadcaster.define_singleton_method(:sleep) { |seconds| waits << seconds }
+    @broadcaster
   end
 end

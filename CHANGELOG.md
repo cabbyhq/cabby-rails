@@ -11,6 +11,10 @@
   (`secret`, `turbo_streams_secret` and the others it shares with the server) in its
   environment, so keys kept only in the credentials reach the server too. Commands written
   before keep working.
+- The `http` broadcaster sends a broadcast answered with 503 once more, after the server's
+  `Retry-After` (at most 2 seconds) or a quarter of a second without one, then raises
+  `Cabby::BroadcastError` as before. Cabby answers 503 to a remote disconnect it delivered but
+  could not keep across restarts; sending it again is safe.
 
 ## 0.5.2 (2026-12-02)
 

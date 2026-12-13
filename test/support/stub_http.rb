@@ -7,7 +7,7 @@ class StubHttp
 
   attr_reader :port
 
-  # Each step of the script is [status, body], :drop (read the request, close without an
+  # Each step of the script is [status, body] or [status, body, headers], :drop (read the request, close without an
   # answer) or :hang (read the request, never answer). Once the script is used up: 201.
   def initialize(script = [])
     @script = Queue.new
@@ -75,8 +75,9 @@ class StubHttp
     Request.new(verb, path, headers, body, id)
   end
 
-  def answer(socket, status, body)
-    socket.write("HTTP/1.1 #{status} Whatever\r\nContent-Type: text/plain\r\n" \
+  def answer(socket, status, body, headers = {})
+    extra = headers.map { |name, value| "#{name}: #{value}\r\n" }.join
+    socket.write("HTTP/1.1 #{status} Whatever\r\nContent-Type: text/plain\r\n#{extra}" \
                  "Content-Length: #{body.bytesize}\r\n\r\n#{body}")
   end
 end
