@@ -15,6 +15,8 @@
   `Retry-After` (at most 2 seconds) or a quarter of a second without one, then raises
   `Cabby::BroadcastError` as before. Cabby answers 503 to a remote disconnect it delivered but
   could not keep across restarts; sending it again is safe.
+- `bin/cabby` follows the redirects of an https download (the server archive and `SHA256SUMS`)
+  only to https addresses: a redirect to another scheme stops the install with an error.
 
 ## 0.5.2 (2026-12-02)
 
