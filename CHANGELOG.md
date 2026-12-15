@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.6.0 (2026-12-15)
+
+Defaults to Cabby 0.8.0 (including Intel macOS downloads), ships `@cabby/web` 0.5.0, keeps
+session IDs bare across Rails headers, broadcasts, and RPC logs, and points all gem URLs at
+`cabbyhq`.
 
 - The bundled browser client is `@cabby/web` 0.5.0 (`sessionId` and Turbo's `X-Socket-ID` omit
   the restore token, and `session_moved` starts a fresh session).

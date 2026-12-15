@@ -2,7 +2,7 @@ require "test_helper"
 
 class GemTest < Minitest::Test
   def test_version
-    assert_equal "0.5.2", Cabby::Rails::VERSION
+    assert_equal "0.6.0", Cabby::Rails::VERSION
   end
 
   def test_the_gemspec_depends_only_on_the_four_runtime_gems
