@@ -59,8 +59,8 @@ release's `SHA256SUMS`; later runs start offline.
 - Another version: edit the `version = ...` line in `bin/cabby`: a full version (`"0.6.0"`), or
   `"0.6"` for the latest 0.6.x (listed with `git ls-remote`).
 - `CABBY_RELEASES_URL`: a mirror serving the same `releases/download/v<version>/<file>` paths.
-- Prebuilt servers: Linux x86_64 and arm64 (glibc), macOS on Apple silicon. Elsewhere it stops
-  with a message pointing at <https://docs.cabbyhq.com/install>; run `cabby` instead.
+- Prebuilt servers: Linux x86_64 and arm64 (glibc), macOS on Intel and Apple silicon. Elsewhere it
+  stops with a message pointing at <https://docs.cabbyhq.com/install>; run `cabby` instead.
 - `bin/cabby --version` prints `cabby <version> ...`; `bin/cabby --help` lists every flag
   with its `CABBY_*` variable.
 

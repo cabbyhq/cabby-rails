@@ -1,7 +1,12 @@
 # Changelog
 
-## Unreleased
+## [Unreleased]
 
+- `bin/cabby` installs Cabby 0.8.0 by default, including the new Intel macOS build.
+  `cabby:setup` suggests the 0.8.0 Docker image.
+- When a client sends a signed `X-Socket-ID`, Rails keeps only the session id in the request,
+  `Cabby::Rails.current_sid` and broadcast exclusions. RPC log tags and notifications also use
+  the bare id. The welcome message retains the full value for reconnects.
 - The gem's links, the `@cabby/web` install command and the Docker image that `cabby:setup`
   suggests point to the `cabbyhq` GitHub organization: `github.com/cabbyhq/cabby-rails` and
   `ghcr.io/cabbyhq/cabby`. `bin/cabby` downloads from `github.com/cabbyhq/cabby-releases`.

@@ -75,11 +75,13 @@ module Cabby
     # The release name for this platform, or nil where Cabby has no prebuilt server.
     def target
       cpu, os = @platform
+      arch = { "x86_64" => "x86_64", "amd64" => "x86_64", "aarch64" => "aarch64", "arm64" => "aarch64" }[cpu]
+      return unless arch
+
       if os.include?("darwin")
-        "aarch64-apple-darwin" if cpu.match?(/\A(arm64|aarch64)\z/)
+        "#{arch}-apple-darwin"
       elsif os.match?(/\Alinux(-gnu)?\z/)
-        { "x86_64" => "x86_64-unknown-linux-gnu", "amd64" => "x86_64-unknown-linux-gnu",
-          "aarch64" => "aarch64-unknown-linux-gnu", "arm64" => "aarch64-unknown-linux-gnu" }[cpu]
+        "#{arch}-unknown-linux-gnu"
       end
     end
 

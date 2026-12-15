@@ -1,6 +1,7 @@
 require "json"
 require "active_support"
 require "active_support/json"
+require "cabby/session_id"
 
 module Cabby
   # The JSON the server takes from every broadcaster: one message, an array of messages, or a
@@ -20,7 +21,8 @@ module Cabby
     # encoded once, the way Action Cable encodes what it broadcasts.
     def message(stream, data, exclude_socket: nil, transient: nil)
       meta = {}
-      meta[:exclude_socket] = exclude_socket.to_s if exclude_socket
+      sid = SessionId.bare(exclude_socket)
+      meta[:exclude_socket] = sid if sid
       meta[:transient] = true if transient
       message = { stream: stream.to_s, data: data.is_a?(String) ? data : ActiveSupport::JSON.encode(data) }
       message[:meta] = meta unless meta.empty?

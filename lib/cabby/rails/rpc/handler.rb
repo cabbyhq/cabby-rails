@@ -6,7 +6,8 @@ module Cabby
       # One RPC call: builds the app's connection for the request's env and answers with what
       # the app's code did.
       class Handler
-        def initialize(payload)
+        def initialize(payload, welcome_sid:)
+          @welcome_sid = welcome_sid
           @payload = payload
           env = hash(payload["env"])
           @url = env["url"].to_s

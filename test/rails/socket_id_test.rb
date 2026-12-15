@@ -21,6 +21,23 @@ class SocketIdTest < ActionDispatch::IntegrationTest
                  @recorder.payloads
   end
 
+  test "a signed header gives the app and the broadcast only the session id" do
+    post "/messages", params: { room: "lobby", text: "hi" }, headers: { "X-Socket-ID" => "sid-7--restore--token" }
+
+    assert_equal({ "sid" => "sid-7" }, response.parsed_body)
+    assert_equal "sid-7", request.headers["X-Socket-ID"]
+    assert_equal [{ "exclude_socket" => "sid-7" }], @recorder.payloads.pluck("meta")
+    refute_includes log_output, "restore--token"
+    assert_nil Cabby::Rails.current_sid
+  end
+
+  test "a restore token without an id gives no exclusion" do
+    post "/messages", params: { room: "lobby", text: "hi" }, headers: { "X-Socket-ID" => "--token" }
+
+    assert_nil response.parsed_body["sid"]
+    assert_equal [nil], @recorder.payloads.pluck("meta")
+  end
+
   test "the session id does not outlive its request" do
     post "/messages", params: { room: "lobby", text: "first" }, headers: { "X-Socket-ID" => "sid-7" }
 

@@ -151,6 +151,20 @@ class RpcEndpointTest < ActiveSupport::TestCase
     refute_match(/sid=other/, log_output)
   end
 
+  test "a signed sid stays intact in the welcome and only the id appears in log tags and events" do
+    calls = []
+    subscriber = ActiveSupport::Notifications.subscribe("rpc.cabby") { |*, payload| calls << payload }
+    response = rack_post("/connect", ANONYMOUS, "HTTP_X_CABBY_META_SID" => "sid-7--restore-token")
+
+    assert_equal({ "type" => "welcome", "sid" => "sid-7--restore-token" },
+                 JSON.parse(json(response)["transmissions"].first))
+    assert_match(/\[sid=sid-7\].*connected with tags/, log_output)
+    refute_includes log_output, "restore-token"
+    assert_equal [{ call: "connect", sid: "sid-7" }], calls
+  ensure
+    ActiveSupport::Notifications.unsubscribe(subscriber)
+  end
+
   test "the session id falls back to the x-anycable-meta header" do
     rack_post("/connect", ANONYMOUS, "HTTP_X_ANYCABLE_META_SID" => "fallback-sid")
 

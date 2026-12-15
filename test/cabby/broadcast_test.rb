@@ -40,6 +40,15 @@ class BroadcastTest < ActiveSupport::TestCase
     assert_equal [{ "exclude_socket" => "sid-1" }, { "transient" => true }, nil], @recorder.payloads.pluck("meta")
   end
 
+  test "single and batched exclusions keep only the session id" do
+    Cabby.broadcast("chat", "x", exclude_socket: "sid-1--restore-token")
+    Cabby.broadcast_batch([{ stream: "chat", data: "y", exclude_socket: "sid-2--restore-token" }])
+
+    single, batch = @recorder.payloads
+    assert_equal({ "exclude_socket" => "sid-1" }, single["meta"])
+    assert_equal({ "exclude_socket" => "sid-2" }, batch.first["meta"])
+  end
+
   test "an unknown option is refused" do
     assert_raises(ArgumentError) { Cabby.broadcast("chat", "x", to_everyone: true) }
     assert_empty @recorder.sent

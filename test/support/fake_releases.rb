@@ -8,7 +8,8 @@ require "support/app_server"
 # per version and target holding a `cabby` script, and SHA256SUMS. The script prints its version for
 # `--version`; otherwise it prints its pid and arguments, one per line, and exits.
 class FakeReleases
-  TARGETS = %w[x86_64-unknown-linux-gnu aarch64-unknown-linux-gnu aarch64-apple-darwin].freeze
+  TARGETS = %w[x86_64-unknown-linux-gnu aarch64-unknown-linux-gnu
+               x86_64-apple-darwin aarch64-apple-darwin].freeze
 
   SCRIPT = <<~SH.freeze
     #!/bin/sh

@@ -48,7 +48,7 @@ In development, `cabby:setup` sets the server up the way the app runs:
 |---|---|---|
 | `bin` | a `cabby:` line in `Procfile.dev`, `bin/cabby` | `bin/dev`; `foreman start -f Procfile.dev` when `bin/dev` does not run `Procfile.dev` (the generator says which) |
 | `puma` | `plugin :cabby` in `config/puma.rb`, `bin/cabby` | `CABBY_IN_PUMA=1 bin/rails server` |
-| `docker` | nothing: prints a Docker Compose snippet (`ghcr.io/cabbyhq/cabby:0.6.0`) | `docker compose up` |
+| `docker` | nothing: prints a Docker Compose snippet (`ghcr.io/cabbyhq/cabby:0.8.0`) | `docker compose up` |
 | `skip` | nothing: prints the command | `cabby ...` |
 
 Without the option it takes `bin` when the app has a `Procfile.dev`, else `puma` when it has a
@@ -65,15 +65,15 @@ process a `PORT`, which the server reads. The command passes no keys: the server
 credentials reach the server through `plugin :cabby` alone.
 
 **`bin/cabby`** runs the server with every argument it gets. Its first run downloads the server
-release this gem was tested with (0.6.0) into `bin/dist/` (git-ignored), checked against the
+release pinned by this gem (0.8.0) into `bin/dist/` (git-ignored), checked against the
 release's `SHA256SUMS` (an https download follows redirects to https addresses only); later
 runs start offline. To pin another version, edit the line in `bin/cabby`: `"0.6.0"`, or `"0.6"`
 for the latest 0.6.x. A full version is downloaded from
 the release's files on GitHub, with no API call and so no rate limit; `"0.6"` lists the
 repository's tags with `git ls-remote`. `CABBY_RELEASES_URL` replaces the repository address
 with a mirror that serves the same `releases/download/v<version>/<file>` paths. Prebuilt servers
-exist for Linux (x86_64, arm64, glibc) and macOS on Apple silicon; elsewhere, [install the
-server](https://docs.cabbyhq.com/install) another way and run `cabby`.
+exist for Linux (x86_64, arm64, glibc) and macOS (Intel and Apple silicon). Elsewhere,
+[install the server](https://docs.cabbyhq.com/install) another way and run `cabby`.
 
 **`plugin :cabby`** starts the server once Puma has booted and stops it once Puma has stopped
 (Puma 6 or later). Ctrl-C reaches Puma only; the server keeps running across `bin/rails restart`;
@@ -158,7 +158,9 @@ Cabby.broadcast_batch([{ stream: "a", data: { n: 1 } }, { stream: "b", data: "tw
 ```
 
 `Cabby::Rails.current_sid` is the session id of the client being served: the one of the RPC call
-being handled, or the `X-Socket-ID` header of an HTTP request (nil outside both).
+being handled, or the `X-Socket-ID` header of an HTTP request (nil outside both). When the
+value includes a restore token, `current_sid` and `exclude_socket:` use only the id before
+`--`. Pass `current_sid` to jobs that need to skip the sender.
 
 | `broadcast_adapter` | Run Cabby with | The app needs |
 |---|---|---|
@@ -545,8 +547,7 @@ from one call to the next. Code that works is left alone.
 
 ## Upgrading to Cabby 0.6
 
-Since cabby-rails 0.5.2, `bin/cabby` and the suggested image are Cabby 0.6.0. What a Rails app
-may have to change ([all of it](https://docs.cabbyhq.com/upgrading-to-0-6)):
+Apps upgrading from Cabby 0.5 should review the [changes in Cabby 0.6](https://docs.cabbyhq.com/upgrading-to-0-6).
 
 | If the app | Then |
 |---|---|

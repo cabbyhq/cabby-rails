@@ -23,8 +23,7 @@ module Cabby
         # The session id lets a client on the extended protocol restore its session after a
         # reconnect; it is there when the server sent one.
         def welcome
-          sid = Cabby::Rails.current_sid
-          sid.present? ? { type: Compat::WELCOME, sid: sid } : { type: Compat::WELCOME }
+          @welcome_sid.present? ? { type: Compat::WELCOME, sid: @welcome_sid } : { type: Compat::WELCOME }
         end
 
         def answer(status, identifiers: "", error_msg: "", cstate: {}, transmissions: socket.transmissions)

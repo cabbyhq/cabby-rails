@@ -22,8 +22,7 @@ module Cabby
     EXCLUDED_SOCKET_KEY = :cabby_rails_excluded_socket
 
     # The session id of the client being served: the one of the RPC call being handled, or
-    # the X-Socket-ID header of the HTTP request (nil outside both), so app code can broadcast
-    # to everyone but that client.
+    # the X-Socket-ID header of the HTTP request, without a restore token (nil outside both).
     def self.current_sid = ActiveSupport::IsolatedExecutionState[SID_KEY]
 
     def self.with_sid(sid, &) = isolated(SID_KEY, sid, &)
@@ -36,10 +35,10 @@ module Cabby
     # The session id those broadcasts skip just now (nil when they reach everyone).
     def self.excluded_socket = ActiveSupport::IsolatedExecutionState[EXCLUDED_SOCKET_KEY]
 
-    # Sets `key` for the length of the block, on this thread or fiber only.
+    # Sets the bare session id for the length of the block, on this thread or fiber only.
     def self.isolated(key, value)
       previous = ActiveSupport::IsolatedExecutionState[key]
-      ActiveSupport::IsolatedExecutionState[key] = value
+      ActiveSupport::IsolatedExecutionState[key] = SessionId.bare(value)
       yield
     ensure
       ActiveSupport::IsolatedExecutionState[key] = previous

@@ -11,7 +11,13 @@ module Cabby
         @app = app
       end
 
-      def call(env) = Rails.with_sid(env[HEADER].presence) { @app.call(env) }
+      def call(env)
+        Rails.with_sid(env[HEADER]) do
+          # Older clients can send the full welcome sid. Keep only the id in the request too.
+          env[HEADER] = Rails.current_sid.to_s if env.key?(HEADER)
+          @app.call(env)
+        end
+      end
     end
   end
 end

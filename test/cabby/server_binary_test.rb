@@ -23,7 +23,7 @@ class ServerBinaryTest < Minitest::Test
   end
 
   def test_the_version_this_release_was_tested_with
-    assert_equal "0.6.0", Cabby::Rails::SERVER_VERSION
+    assert_equal "0.8.0", Cabby::Rails::SERVER_VERSION
   end
 
   def test_installs_the_pinned_version_for_the_platform
@@ -40,6 +40,16 @@ class ServerBinaryTest < Minitest::Test
     assert_equal 0, @listings, "a full version lists no releases"
     assert_includes $stderr.string, "Installing Cabby 0.5.8 (aarch64-apple-darwin) in #{@dir}"
     assert_equal ["cabby"], Dir.children(@dir), "only the binary is left"
+  end
+
+  def test_installs_the_intel_mac_archive
+    serve %w[0.8.0]
+
+    path = binary("0.8.0", platform: %w[x86_64 darwin23]).path
+
+    assert_equal "cabby 0.8.0 (fake)\n", IO.popen([path, "--version"], &:read)
+    assert_includes @releases.requests, "/releases/download/v0.8.0/cabby-0.8.0-x86_64-apple-darwin.tar.gz"
+    assert_includes @releases.requests, "/releases/download/v0.8.0/SHA256SUMS"
   end
 
   def test_an_installed_binary_needs_no_network
@@ -211,18 +221,20 @@ class ServerBinaryTest < Minitest::Test
 
   def test_the_targets_with_a_prebuilt_server
     {
+      %w[x86_64 darwin23] => "x86_64-apple-darwin",
+      %w[amd64 darwin24] => "x86_64-apple-darwin",
       %w[arm64 darwin25] => "aarch64-apple-darwin",
       %w[aarch64 darwin23.4.0] => "aarch64-apple-darwin",
       %w[x86_64 linux] => "x86_64-unknown-linux-gnu",
       %w[x86_64 linux-gnu] => "x86_64-unknown-linux-gnu",
       %w[aarch64 linux] => "aarch64-unknown-linux-gnu"
     }.each do |platform, target|
-      assert_equal target, Cabby::ServerBinary.new(@dir, "0.5.8", platform: platform).target, platform.inspect
+      assert_equal target, Cabby::ServerBinary.new(@dir, "0.8.0", platform: platform).target, platform.inspect
     end
   end
 
   def test_a_platform_without_a_prebuilt_server_says_how_to_go_on
-    [%w[x86_64 darwin23], %w[x86_64 linux-musl], %w[x64 mingw-ucrt], %w[riscv64 linux]].each do |platform|
+    [%w[i386 darwin23], %w[x86_64 linux-musl], %w[x64 mingw-ucrt], %w[riscv64 linux]].each do |platform|
       error = assert_raises(Cabby::ServerBinary::Error) { binary("0.5.8", platform: platform).path }
 
       assert_includes error.message, "no prebuilt Cabby server for #{platform.join("-")}"
