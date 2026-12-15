@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The bundled browser client is `@cabby/web` 0.5.0 (`sessionId` and Turbo's `X-Socket-ID` omit
+  the restore token, and `session_moved` starts a fresh session).
 - `bin/cabby` installs Cabby 0.8.0 by default, including the new Intel macOS build.
   `cabby:setup` suggests the 0.8.0 Docker image.
 - When a client sends a signed `X-Socket-ID`, Rails keeps only the session id in the request,

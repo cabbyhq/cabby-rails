@@ -95,7 +95,7 @@ Without `since` the tag is turbo-rails' own. Before turning the setting on:
 - Whole seconds repeat the broadcasts of the render's second: Turbo drops a repeated `append` or
   `prepend` whose element id is already in the target (`dom_id` partials), other actions may
   apply twice. The client's README lists the rest:
-  <https://github.com/cabbyhq/cabby-web/blob/v0.4.1/README.md#server-rendered-pages-since>.
+  <https://github.com/cabbyhq/cabby-web/blob/v0.5.0/README.md#server-rendered-pages-since>.
 
 A Turbo Drive visit between pages with the same stream gets the broadcasts made while the next
 page was on its way. Each element dispatches `cabby:history` (it bubbles) with `detail`
@@ -112,7 +112,7 @@ list instead, as the README shows.
 
 ## `@cabby/web`
 
-The gem carries Cabby's browser client, `@cabby/web` 0.4.1, as assets
+The gem carries Cabby's browser client, `@cabby/web` 0.5.0, as assets
 (`app/assets/javascripts/cabby-web.min.js` and `cabby-web-turbo.min.js`; their first lines name
 the version). With import maps, `bin/rails g cabby:setup` pins it, and there is nothing to
 install. An app with a JavaScript bundler installs it with the `npm install` command the

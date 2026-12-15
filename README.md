@@ -422,7 +422,7 @@ is turbo-rails' own, byte for byte. The attribute is for the browser client's el
   clock ahead of Cabby's loses the broadcasts of the difference. Keep both on NTP.
 - The rest of what `since` cannot promise (repeated actions, history the server no longer keeps,
   elements joining a subscription in use, morphing) is in
-  [the client's README](https://github.com/cabbyhq/cabby-web/blob/v0.4.1/README.md#server-rendered-pages-since).
+  [the client's README](https://github.com/cabbyhq/cabby-web/blob/v0.5.0/README.md#server-rendered-pages-since).
 
 Each element reports the answer as a `cabby:history` event that bubbles, with `detail`
 `{ ok, initial }`; `initial: true` marks the answer to the first request, the one `since` asks.
@@ -449,7 +449,7 @@ On a server without a broker, a page with both loads once and fetches itself onc
 ### With a JavaScript bundler
 
 Apps that bundle JavaScript (esbuild, Vite, webpack) install the client:
-`npm install github:cabbyhq/cabby-web#v0.4.1`. `bin/rails g cabby:client` then prints the module to
+`npm install github:cabbyhq/cabby-web#v0.5.0`. `bin/rails g cabby:client` then prints the module to
 write and its import, `import "./cabby"`, first in `application.js`, before
 `@hotwired/turbo-rails`. `@rails/actioncable` keeps working too.
 
@@ -595,7 +595,7 @@ BUNDLE_GEMFILE=gemfiles/rails_8_0.gemfile bundle exec rake    # Rails 8.0
 
 The browser client in `app/assets/javascripts` (`cabby-web.min.js` and `cabby-web-turbo.min.js`)
 comes from a cabby-web checkout, built with `npm run build`:
-`bundle exec rake "client:vendor[../cabby-web,0.4.1]"` copies both files and records the version
+`bundle exec rake "client:vendor[../cabby-web,0.5.0]"` copies both files and records the version
 and commit in the first line of each.
 
 The end-to-end tests run a real `cabby` binary: the one on your `PATH`, or the one `CABBY_BIN`
