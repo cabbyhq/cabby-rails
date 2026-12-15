@@ -8,7 +8,12 @@ module Cabby
       return unless value
 
       sid = value.to_s
-      sid = sid.split("--", 2).first if sid.include?("--")
+      sid = sid.scrub("") unless sid.valid_encoding?
+      if (last = sid.rindex("--"))
+        head = sid[0, last]
+        first = head.index("--")
+        sid = first ? head[0, first] : head
+      end
       sid.presence
     end
   end

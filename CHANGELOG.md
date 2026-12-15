@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## Unreleased
 
 - `bin/cabby` installs Cabby 0.8.0 by default, including the new Intel macOS build.
   `cabby:setup` suggests the 0.8.0 Docker image.

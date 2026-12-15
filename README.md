@@ -67,9 +67,9 @@ credentials reach the server through `plugin :cabby` alone.
 **`bin/cabby`** runs the server with every argument it gets. Its first run downloads the server
 release pinned by this gem (0.8.0) into `bin/dist/` (git-ignored), checked against the
 release's `SHA256SUMS` (an https download follows redirects to https addresses only); later
-runs start offline. To pin another version, edit the line in `bin/cabby`: `"0.6.0"`, or `"0.6"`
-for the latest 0.6.x. A full version is downloaded from
-the release's files on GitHub, with no API call and so no rate limit; `"0.6"` lists the
+runs start offline. To pin another version, edit the line in `bin/cabby`: `"0.8.0"`, or `"0.8"`
+for the latest 0.8.x. A full version is downloaded from
+the release's files on GitHub, with no API call and so no rate limit; `"0.8"` lists the
 repository's tags with `git ls-remote`. `CABBY_RELEASES_URL` replaces the repository address
 with a mirror that serves the same `releases/download/v<version>/<file>` paths. Prebuilt servers
 exist for Linux (x86_64, arm64, glibc) and macOS (Intel and Apple silicon). Elsewhere,
