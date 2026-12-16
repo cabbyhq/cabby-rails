@@ -1,8 +1,8 @@
 require_relative "client_vendor"
 
 namespace :client do
-  desc "Copy the @cabby/web browser client and its Turbo stream source from a cabby-web checkout: " \
-       "rake client:vendor[../cabby-web,0.1.0]"
+  desc "Copy the @cabby/web standalone builds from a cabby-web checkout: " \
+       "rake client:vendor[../cabby-web,0.6.0]"
   task :vendor, %i[checkout version] do |_task, args|
     abort "usage: rake client:vendor[<cabby-web checkout>,<version>]" unless args[:checkout] && args[:version]
 

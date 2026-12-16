@@ -24,6 +24,9 @@ class ServerBinaryTest < Minitest::Test
 
   def test_the_version_this_release_was_tested_with
     assert_equal "0.9.0", Cabby::Rails::SERVER_VERSION
+    template = File.read(File.expand_path("../../lib/generators/cabby/setup/templates/bin/cabby", __dir__))
+
+    assert_includes template, %("#{Cabby::Rails::SERVER_VERSION}")
   end
 
   def test_installs_the_pinned_version_for_the_platform

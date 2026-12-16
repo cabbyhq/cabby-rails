@@ -169,6 +169,18 @@ class ClientGeneratorTest < Rails::Generators::TestCase
     assert_includes readme, MODULE
     assert_equal ["v#{version}"], readme.scan(%r{github:cabbyhq/cabby-web#(\S+?)`}).flatten.uniq
     assert_includes readme, %(`bundle exec rake "client:vendor[../cabby-web,#{version}]"`)
+    pins = readme.scan(%r{pin "(@cabby/web(?:/[\w-]+)?)", to: "([^"]+)"})
+    refute_empty pins
+    pins.each { |name, file| assert_equal Cabby::Rails::BrowserClient::FILES.fetch(name), file }
+
+    imports = readme.scan(%r{^import \{ ([^\}]+) \} from "(@cabby/web(?:/[\w-]+)?)"$})
+    refute_empty imports
+    imports.each do |names, from|
+      file = File.join(Cabby::Rails::BrowserClient::DIR, Cabby::Rails::BrowserClient::FILES.fetch(from))
+      exported = File.read(file)[/export\{([^}]*)\};?\s*\z/, 1].to_s.split(",").map { |e| e.split(" as ").last }
+
+      assert_empty names.split(", ") - exported, "not exported by #{file}"
+    end
   end
 
   test "without application.js nothing changes, and it says what to do" do

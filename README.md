@@ -571,9 +571,15 @@ from one call to the next. Code that works is left alone.
 
 ## Upgrading Cabby
 
-Apps upgrading from Cabby 0.8 to 0.9 should review the [changes in Cabby 0.9](https://docs.cabbyhq.com/upgrading-to-0-9)
-(notably HTTP broadcast listener isolation when `--http_broadcast_port` is set, automatic adaptive
-RPC concurrency, and JWT `exp` enforcement across session restore).
+### Upgrading to Cabby 0.9
+
+Apps upgrading from Cabby 0.8 to 0.9 should review the [changes in Cabby 0.9](https://docs.cabbyhq.com/upgrading-to-0-9):
+the HTTP broadcast endpoint can no longer share a port with a listener on another host or with a
+dedicated `--metrics_host` listener, the dedicated API port listens on `127.0.0.1` by default
+without a secret, and session restore enforces the JWT `exp`. Adaptive RPC concurrency is opt-in
+(`--rpc_dynamic_concurrency`; the default stays fixed at 28).
+
+### Upgrading to Cabby 0.6
 
 Apps upgrading from Cabby 0.5 should review the [changes in Cabby 0.6](https://docs.cabbyhq.com/upgrading-to-0-6).
 

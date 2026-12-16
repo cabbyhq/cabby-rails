@@ -84,6 +84,14 @@ INF Accept broadcast requests at http://0.0.0.0:8090/_broadcast (authorization r
 INF Handle WebSocket connections at http://0.0.0.0:8080/cable
 ```
 
+## From Cabby 0.8 to 0.9
+
+Review <https://docs.cabbyhq.com/upgrading-to-0-9> before upgrading: the HTTP broadcast endpoint
+can no longer share a port with a listener on another host or with a dedicated `--metrics_host`
+listener, the dedicated API port listens on `127.0.0.1` by default without a secret, and session
+restore enforces the JWT `exp`. Adaptive RPC concurrency (`--rpc_dynamic_concurrency`), binary wire
+formats, and HTTP long polling (`--poll`) are opt-in.
+
 ## From Cabby 0.5 to 0.6
 
 | If the app | Then |
@@ -97,8 +105,5 @@ INF Handle WebSocket connections at http://0.0.0.0:8080/cable
 | Limits NATS reconnects in a server configuration file (`[nats]`) | Remove the limit: the server keeps reconnecting by default, and with one it exits once the attempts run out |
 
 All of it: <https://docs.cabbyhq.com/upgrading-to-0-6>.
-
-For Cabby 0.8 to 0.9 (adaptive RPC concurrency, HTTP broadcast listener isolation, JWT expiration
-on session restore, binary wire formats, HTTP long polling): <https://docs.cabbyhq.com/upgrading-to-0-9>.
 
 More hosts (Docker Compose, Fly.io, proxies, open file limits): <https://docs.cabbyhq.com/deploy>.
