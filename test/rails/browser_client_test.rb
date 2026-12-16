@@ -1,11 +1,11 @@
 require "test_helper"
 
-# The @cabby/web files the gem carries (the client and its Turbo stream source), as an app with
-# import maps gets them.
+# The @cabby/web files the gem carries (the client, its Turbo stream source, optional binary
+# codecs and HTTP long polling), as an app with import maps gets them.
 class BrowserClientTest < ActionDispatch::IntegrationTest
   FILES = Cabby::Rails::BrowserClient::FILES
 
-  test "the gem carries both files, each with the cabby-web version and commit it was built from" do
+  test "the gem carries all files, each with the cabby-web version and commit it was built from" do
     first_lines = FILES.map do |name, file|
       path = File.join(Cabby::Rails::BrowserClient::DIR, file)
 
@@ -15,11 +15,11 @@ class BrowserClientTest < ActionDispatch::IntegrationTest
     end
 
     assert_equal 1, first_lines.map { |line| line.sub(%r{\A/\*! \S+}, "") }.uniq.size,
-                 "both files come from one version and commit: #{first_lines.inspect}"
+                 "all files come from one version and commit: #{first_lines.inspect}"
     assert_equal first_lines.first[%r{@cabby/web (\S+)}, 1], Cabby::Rails::BrowserClient.version
   end
 
-  test "both files are on the app's asset path" do
+  test "all files are on the app's asset path" do
     FILES.each_value do |file|
       asset = Rails.application.assets.load_path.find(file)
 
@@ -28,11 +28,11 @@ class BrowserClientTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "both files are precompiled" do
+  test "all files are precompiled" do
     assert_empty FILES.values - Rails.application.config.assets.precompile
   end
 
-  test "the pins cabby:setup and cabby:client write resolve to the files, served as JavaScript" do
+  test "import map pins resolve to the vendored files, served as JavaScript" do
     imports = JSON.parse(Rails.application.importmap.to_json(resolver: ActionController::Base.helpers))["imports"]
 
     FILES.each do |name, file|

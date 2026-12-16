@@ -1,7 +1,7 @@
 # Deploying
 
 Two processes: the app, and the Cabby server next to it. `bin/cabby` and `plugin :cabby` are for
-development; in production run the Docker image `ghcr.io/cabbyhq/cabby:0.8.0` (the version
+development; in production run the Docker image `ghcr.io/cabbyhq/cabby:0.9.0` (the version
 `Cabby::Rails::SERVER_VERSION` names) or an installed `cabby`.
 
 | | What to set |
@@ -31,7 +31,7 @@ env:
 
 accessories:
   cabby:
-    image: ghcr.io/cabbyhq/cabby:0.8.0
+    image: ghcr.io/cabbyhq/cabby:0.9.0
     host: 192.168.0.1                   # a host of the web role, or one of its own
     port: "8080:8080"                   # WebSocket /cable and /health; put TLS in front
     env:
@@ -97,5 +97,8 @@ INF Handle WebSocket connections at http://0.0.0.0:8080/cable
 | Limits NATS reconnects in a server configuration file (`[nats]`) | Remove the limit: the server keeps reconnecting by default, and with one it exits once the attempts run out |
 
 All of it: <https://docs.cabbyhq.com/upgrading-to-0-6>.
+
+For Cabby 0.8 to 0.9 (adaptive RPC concurrency, HTTP broadcast listener isolation, JWT expiration
+on session restore, binary wire formats, HTTP long polling): <https://docs.cabbyhq.com/upgrading-to-0-9>.
 
 More hosts (Docker Compose, Fly.io, proxies, open file limits): <https://docs.cabbyhq.com/deploy>.

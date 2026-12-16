@@ -23,7 +23,7 @@ class ServerBinaryTest < Minitest::Test
   end
 
   def test_the_version_this_release_was_tested_with
-    assert_equal "0.8.0", Cabby::Rails::SERVER_VERSION
+    assert_equal "0.9.0", Cabby::Rails::SERVER_VERSION
   end
 
   def test_installs_the_pinned_version_for_the_platform
@@ -43,13 +43,13 @@ class ServerBinaryTest < Minitest::Test
   end
 
   def test_installs_the_intel_mac_archive
-    serve %w[0.8.0]
+    serve %w[0.9.0]
 
-    path = binary("0.8.0", platform: %w[x86_64 darwin23]).path
+    path = binary("0.9.0", platform: %w[x86_64 darwin23]).path
 
-    assert_equal "cabby 0.8.0 (fake)\n", IO.popen([path, "--version"], &:read)
-    assert_includes @releases.requests, "/releases/download/v0.8.0/cabby-0.8.0-x86_64-apple-darwin.tar.gz"
-    assert_includes @releases.requests, "/releases/download/v0.8.0/SHA256SUMS"
+    assert_equal "cabby 0.9.0 (fake)\n", IO.popen([path, "--version"], &:read)
+    assert_includes @releases.requests, "/releases/download/v0.9.0/cabby-0.9.0-x86_64-apple-darwin.tar.gz"
+    assert_includes @releases.requests, "/releases/download/v0.9.0/SHA256SUMS"
   end
 
   def test_an_installed_binary_needs_no_network
@@ -229,7 +229,7 @@ class ServerBinaryTest < Minitest::Test
       %w[x86_64 linux-gnu] => "x86_64-unknown-linux-gnu",
       %w[aarch64 linux] => "aarch64-unknown-linux-gnu"
     }.each do |platform, target|
-      assert_equal target, Cabby::ServerBinary.new(@dir, "0.8.0", platform: platform).target, platform.inspect
+      assert_equal target, Cabby::ServerBinary.new(@dir, "0.9.0", platform: platform).target, platform.inspect
     end
   end
 

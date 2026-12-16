@@ -2,7 +2,7 @@ require "test_helper"
 
 class GemTest < Minitest::Test
   def test_version
-    assert_equal "0.6.0", Cabby::Rails::VERSION
+    assert_equal "0.7.0", Cabby::Rails::VERSION
   end
 
   def test_the_gemspec_depends_only_on_the_four_runtime_gems
@@ -26,8 +26,9 @@ class GemTest < Minitest::Test
   def test_the_browser_client_is_packaged
     spec = Gem::Specification.load(File.expand_path("../../cabby-rails.gemspec", __dir__))
 
-    assert_includes spec.files, "app/assets/javascripts/cabby-web.min.js"
-    assert_includes spec.files, "app/assets/javascripts/cabby-web-turbo.min.js"
+    Cabby::Rails::BrowserClient::FILES.each_value do |file|
+      assert_includes spec.files, "app/assets/javascripts/#{file}"
+    end
     assert(spec.files.none? { |f| f.start_with?("rakelib/") }, "the vendoring task is not packaged")
   end
 

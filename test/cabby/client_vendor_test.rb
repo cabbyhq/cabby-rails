@@ -3,10 +3,16 @@ require "tmpdir"
 require "open3"
 require_relative "../../rakelib/client_vendor"
 
-# rake client:vendor: copies the single-file builds (the client and its Turbo stream source) from
-# a cabby-web checkout into the gem.
+# rake client:vendor: copies the single-file builds (the client, its Turbo stream source,
+# optional binary codecs and HTTP long polling) from a cabby-web checkout into the gem.
 class ClientVendorTest < Minitest::Test
-  FILES = { "cabby-web.min.js" => "@cabby/web", "cabby-web-turbo.min.js" => "@cabby/web/turbo" }.freeze
+  FILES = {
+    "cabby-web.min.js" => "@cabby/web",
+    "cabby-web-turbo.min.js" => "@cabby/web/turbo",
+    "cabby-web-msgpack.min.js" => "@cabby/web/msgpack",
+    "cabby-web-protobuf.min.js" => "@cabby/web/protobuf",
+    "cabby-web-long-polling.min.js" => "@cabby/web/long-polling"
+  }.freeze
 
   def setup
     @dir = Dir.mktmpdir("cabby-web-checkout")
@@ -25,7 +31,7 @@ class ClientVendorTest < Minitest::Test
   end
 
   # Builds name the repository's current home, or its old one from before it moved.
-  def test_copies_both_files_and_records_the_commit_in_each
+  def test_copies_all_files_and_records_the_commit_in_each
     %w[cabbyhq DaniG2k].each do |owner|
       FileUtils.rm_rf(@target)
       build(owner)
@@ -63,7 +69,7 @@ class ClientVendorTest < Minitest::Test
     assert_raises(ClientVendor::Error) { vendor }
   end
 
-  def test_refuses_a_missing_or_unbuilt_file_and_writes_neither
+  def test_refuses_a_missing_or_unbuilt_file_and_writes_none
     FILES.each_key do |file|
       path = File.join(@dir, "dist", file)
       FileUtils.mv(path, "#{path}.moved")
@@ -75,7 +81,7 @@ class ClientVendorTest < Minitest::Test
     end
   end
 
-  def test_refuses_a_file_built_for_another_version_and_writes_neither
+  def test_refuses_a_file_built_for_another_version_and_writes_none
     write("dist/cabby-web-turbo.min.js", "#{banner("@cabby/web/turbo").sub("9.9.9", "9.9.8")}\nexport{};\n")
 
     assert_raises(ClientVendor::Error) { vendor }

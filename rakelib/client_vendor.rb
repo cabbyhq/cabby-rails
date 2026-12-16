@@ -3,10 +3,10 @@ require "json"
 require "open3"
 require_relative "../lib/cabby/rails/browser_client"
 
-# Copies the single-file builds of @cabby/web (dist/cabby-web.min.js, the client, and
-# dist/cabby-web-turbo.min.js, its Turbo stream source) from a cabby-web checkout into the gem,
-# with the commit they were built from added to each banner. The checkout must be at the stated
-# version, committed, and built (npm run build); both files are checked before either is written.
+# Copies the single-file builds of @cabby/web (dist/cabby-web*.min.js) from a cabby-web checkout
+# into the gem, with the commit they were built from added to each banner. The checkout must be
+# at the stated version, committed, and built (npm run build); every file is checked before any
+# is written.
 class ClientVendor
   class Error < StandardError; end
 

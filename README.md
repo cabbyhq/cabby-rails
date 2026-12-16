@@ -48,7 +48,7 @@ In development, `cabby:setup` sets the server up the way the app runs:
 |---|---|---|
 | `bin` | a `cabby:` line in `Procfile.dev`, `bin/cabby` | `bin/dev`; `foreman start -f Procfile.dev` when `bin/dev` does not run `Procfile.dev` (the generator says which) |
 | `puma` | `plugin :cabby` in `config/puma.rb`, `bin/cabby` | `CABBY_IN_PUMA=1 bin/rails server` |
-| `docker` | nothing: prints a Docker Compose snippet (`ghcr.io/cabbyhq/cabby:0.8.0`) | `docker compose up` |
+| `docker` | nothing: prints a Docker Compose snippet (`ghcr.io/cabbyhq/cabby:0.9.0`) | `docker compose up` |
 | `skip` | nothing: prints the command | `cabby ...` |
 
 Without the option it takes `bin` when the app has a `Procfile.dev`, else `puma` when it has a
@@ -65,11 +65,11 @@ process a `PORT`, which the server reads. The command passes no keys: the server
 credentials reach the server through `plugin :cabby` alone.
 
 **`bin/cabby`** runs the server with every argument it gets. Its first run downloads the server
-release pinned by this gem (0.8.0) into `bin/dist/` (git-ignored), checked against the
+release pinned by this gem (0.9.0) into `bin/dist/` (git-ignored), checked against the
 release's `SHA256SUMS` (an https download follows redirects to https addresses only); later
-runs start offline. To pin another version, edit the line in `bin/cabby`: `"0.8.0"`, or `"0.8"`
-for the latest 0.8.x. A full version is downloaded from
-the release's files on GitHub, with no API call and so no rate limit; `"0.8"` lists the
+runs start offline. To pin another version, edit the line in `bin/cabby`: `"0.9.0"`, or `"0.9"`
+for the latest 0.9.x. A full version is downloaded from
+the release's files on GitHub, with no API call and so no rate limit; `"0.9"` lists the
 repository's tags with `git ls-remote`. `CABBY_RELEASES_URL` replaces the repository address
 with a mirror that serves the same `releases/download/v<version>/<file>` paths. Prebuilt servers
 exist for Linux (x86_64, arm64, glibc) and macOS (Intel and Apple silicon). Elsewhere,
@@ -300,7 +300,9 @@ rejects those subscriptions.
 ## The browser client
 
 The gem carries [`@cabby/web`](https://github.com/cabbyhq/cabby-web), Cabby's browser client
-(about 3.9 KB gzipped), and its Turbo stream source (about 1.3 KB), as assets. With import maps
+(about 4.7 KB gzipped), its Turbo stream source (about 1.4 KB), and optional modules for binary
+WebSocket codecs (`@cabby/web/msgpack`, `@cabby/web/protobuf`) and HTTP long-polling fallback
+(`@cabby/web/long-polling`) as assets. With import maps
 there is nothing to install: `bin/rails g cabby:setup` pins the client, `bin/rails g cabby:client`
 sets it up.
 
@@ -422,7 +424,7 @@ is turbo-rails' own, byte for byte. The attribute is for the browser client's el
   clock ahead of Cabby's loses the broadcasts of the difference. Keep both on NTP.
 - The rest of what `since` cannot promise (repeated actions, history the server no longer keeps,
   elements joining a subscription in use, morphing) is in
-  [the client's README](https://github.com/cabbyhq/cabby-web/blob/v0.5.0/README.md#server-rendered-pages-since).
+  [the client's README](https://github.com/cabbyhq/cabby-web/blob/v0.6.0/README.md#server-rendered-pages-since).
 
 Each element reports the answer as a `cabby:history` event that bubbles, with `detail`
 `{ ok, initial }`; `initial: true` marks the answer to the first request, the one `since` asks.
@@ -446,10 +448,32 @@ document.addEventListener("cabby:history", ({ detail }) => {
 
 On a server without a broker, a page with both loads once and fetches itself once.
 
+### Binary codecs and HTTP long polling
+
+To use binary WebSocket frames or fall back to HTTP long polling (`--poll` on the server), pin the
+optional module you want in `config/importmap.rb`:
+
+```ruby
+pin "@cabby/web/msgpack", to: "cabby-web-msgpack.min.js"
+pin "@cabby/web/protobuf", to: "cabby-web-protobuf.min.js"
+pin "@cabby/web/long-polling", to: "cabby-web-long-polling.min.js"
+```
+
+```js
+import { createClient } from "@cabby/web"
+import { msgpackCodec } from "@cabby/web/msgpack"
+import { longPolling } from "@cabby/web/long-polling"
+
+export const cabby = createClient(url, {
+  codec: msgpackCodec(),
+  fallback: longPolling("/lp")
+})
+```
+
 ### With a JavaScript bundler
 
 Apps that bundle JavaScript (esbuild, Vite, webpack) install the client:
-`npm install github:cabbyhq/cabby-web#v0.5.0`. `bin/rails g cabby:client` then prints the module to
+`npm install github:cabbyhq/cabby-web#v0.6.0`. `bin/rails g cabby:client` then prints the module to
 write and its import, `import "./cabby"`, first in `application.js`, before
 `@hotwired/turbo-rails`. `@rails/actioncable` keeps working too.
 
@@ -545,7 +569,11 @@ Such code then raises `Cabby::CompatibilityError` where it runs, on Cabby and in
 `ActionCable::Channel::TestCase` tests, where a channel also stops keeping its instance variables
 from one call to the next. Code that works is left alone.
 
-## Upgrading to Cabby 0.6
+## Upgrading Cabby
+
+Apps upgrading from Cabby 0.8 to 0.9 should review the [changes in Cabby 0.9](https://docs.cabbyhq.com/upgrading-to-0-9)
+(notably HTTP broadcast listener isolation when `--http_broadcast_port` is set, automatic adaptive
+RPC concurrency, and JWT `exp` enforcement across session restore).
 
 Apps upgrading from Cabby 0.5 should review the [changes in Cabby 0.6](https://docs.cabbyhq.com/upgrading-to-0-6).
 
@@ -593,9 +621,10 @@ bundle exec rake                                              # tests, then Rubo
 BUNDLE_GEMFILE=gemfiles/rails_8_0.gemfile bundle exec rake    # Rails 8.0
 ```
 
-The browser client in `app/assets/javascripts` (`cabby-web.min.js` and `cabby-web-turbo.min.js`)
-comes from a cabby-web checkout, built with `npm run build`:
-`bundle exec rake "client:vendor[../cabby-web,0.5.0]"` copies both files and records the version
+The browser client assets in `app/assets/javascripts` (`cabby-web.min.js`,
+`cabby-web-turbo.min.js`, `cabby-web-msgpack.min.js`, `cabby-web-protobuf.min.js` and
+`cabby-web-long-polling.min.js`) come from a cabby-web checkout, built with `npm run build`:
+`bundle exec rake "client:vendor[../cabby-web,0.6.0]"` copies all five files and records the version
 and commit in the first line of each.
 
 The end-to-end tests run a real `cabby` binary: the one on your `PATH`, or the one `CABBY_BIN`

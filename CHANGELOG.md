@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.7.0 (2026-12-16)
+
+Defaults to Cabby 0.9.0 and ships `@cabby/web` 0.6.0, including the optional binary codec and
+HTTP long-polling fallback modules as vendored assets.
+
+- `bin/cabby` installs Cabby 0.9.0 by default, and `cabby:setup` suggests the
+  `ghcr.io/cabbyhq/cabby:0.9.0` Docker image.
+- The bundled browser client is `@cabby/web` 0.6.0. Alongside `cabby-web.min.js` and
+  `cabby-web-turbo.min.js`, the gem now carries `cabby-web-msgpack.min.js` (`@cabby/web/msgpack`),
+  `cabby-web-protobuf.min.js` (`@cabby/web/protobuf`), and `cabby-web-long-polling.min.js`
+  (`@cabby/web/long-polling`) on the asset path and precompile list for import-map apps that opt in.
+- `rake client:vendor` copies and stamps all five `@cabby/web` standalone builds.
+
 ## 0.6.0 (2026-12-15)
 
 Defaults to Cabby 0.8.0 (including Intel macOS downloads), ships `@cabby/web` 0.5.0, keeps
