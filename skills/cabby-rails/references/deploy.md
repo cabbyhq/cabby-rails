@@ -33,7 +33,7 @@ accessories:
   cabby:
     image: ghcr.io/cabbyhq/cabby:0.9.0
     host: 192.168.0.1                   # a host of the web role, or one of its own
-    port: "8080:8080"                   # WebSocket /cable and /health; put TLS in front
+    port: "127.0.0.1:8080:8080"         # WebSocket /cable and /health; proxy TLS (port 443) here on this host
     env:
       clear:
         CABBY_RPC_HOST: "https://app.example.com/_cabby"   # the app's public URL
