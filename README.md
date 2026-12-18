@@ -48,7 +48,7 @@ In development, `cabby:setup` sets the server up the way the app runs:
 |---|---|---|
 | `bin` | a `cabby:` line in `Procfile.dev`, `bin/cabby` | `bin/dev`; `foreman start -f Procfile.dev` when `bin/dev` does not run `Procfile.dev` (the generator says which) |
 | `puma` | `plugin :cabby` in `config/puma.rb`, `bin/cabby` | `CABBY_IN_PUMA=1 bin/rails server` |
-| `docker` | nothing: prints a Docker Compose snippet (`ghcr.io/cabbyhq/cabby:0.10.0`) | `docker compose up` |
+| `docker` | nothing: prints a Docker Compose snippet (`ghcr.io/cabbyhq/cabby:1.0.0`) | `docker compose up` |
 | `skip` | nothing: prints the command | `cabby ...` |
 
 Without the option it takes `bin` when the app has a `Procfile.dev`, else `puma` when it has a
@@ -65,11 +65,11 @@ process a `PORT`, which the server reads. The command passes no keys: the server
 credentials reach the server through `plugin :cabby` alone.
 
 **`bin/cabby`** runs the server with every argument it gets. Its first run downloads the server
-release pinned by this gem (0.10.0) into `bin/dist/` (git-ignored), checked against the
+release pinned by this gem (1.0.0) into `bin/dist/` (git-ignored), checked against the
 release's `SHA256SUMS` (an https download follows redirects to https addresses only); later
-runs start offline. To pin another version, edit the line in `bin/cabby`: `"0.10.0"`, or `"0.10"`
-for the latest 0.10.x. A full version is downloaded from
-the release's files on GitHub, with no API call and so no rate limit; `"0.10"` lists the
+runs start offline. To pin another version, edit the line in `bin/cabby`: `"1.0.0"`, or `"1.0"`
+for the latest 1.0.x. A full version is downloaded from
+the release's files on GitHub, with no API call and so no rate limit; `"1.0"` lists the
 repository's tags with `git ls-remote`. `CABBY_RELEASES_URL` replaces the repository address
 with a mirror that serves the same `releases/download/v<version>/<file>` paths. Prebuilt servers
 exist for Linux (x86_64, arm64, glibc) and macOS (Intel and Apple silicon). Elsewhere,

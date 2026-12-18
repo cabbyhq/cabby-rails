@@ -7,7 +7,7 @@ require "bundler/setup"
 require "cabby/server_binary"
 
 # The version the installed cabby-rails was tested with. To pin another, write it here:
-# "0.10.0", or "0.10" for the latest 0.10.x release.
+# "1.0.0", or "1.0" for the latest 1.0.x release.
 version = Cabby::Rails::SERVER_VERSION
 
 Cabby::ServerBinary.exec(File.expand_path("dist", __dir__), version, ARGV)

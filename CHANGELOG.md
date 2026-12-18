@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.2 (2026-12-18)
+
+Defaults to Cabby 1.0.0.
+
+- `bin/cabby` installs Cabby 1.0.0 by default, and `cabby:setup` suggests the
+  `ghcr.io/cabbyhq/cabby:1.0.0` Docker image.
+
 ## 0.7.1 (2026-12-18)
 
 Defaults to Cabby 0.10.0.
