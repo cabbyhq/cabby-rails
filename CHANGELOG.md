@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.7.1 (2026-12-18)
+
+Defaults to Cabby 0.10.0.
+
+- `bin/cabby` installs Cabby 0.10.0 by default, and `cabby:setup` suggests the
+  `ghcr.io/cabbyhq/cabby:0.10.0` Docker image.
+- The Kamal accessory example in `skills/cabby-rails` binds port 8080 to `127.0.0.1` behind a
+  TLS proxy.
+
 ## 0.7.0 (2026-12-16)
 
 Defaults to Cabby 0.9.0 and ships `@cabby/web` 0.6.0, including the optional binary codec and
