@@ -71,6 +71,30 @@ class StateTest < ActiveSupport::TestCase
     assert_equal 0, User.finds
   end
 
+  test "Global ID strings and symbols, alone or nested, read back as strings with no lookup" do
+    assert_no_lookups do
+      global_id_values.each do |value, read_back|
+        store = Store.new
+        store.write("value", value)
+        held = Store.new(store.changes)
+
+        assert_equal read_back, held.read("value")
+        assert_empty held.changes
+      end
+    end
+  end
+
+  test "a hash that holds a Global ID string can be changed in place" do
+    assert_no_lookups do
+      global_id_strings.each do |string|
+        store = Store.new("options" => { pinned: string }.to_json)
+        store.read("options")["seen"] = true
+
+        assert_equal({ "options" => { pinned: string, seen: true }.to_json }, store.changes)
+      end
+    end
+  end
+
   test "a hash with the reserved record key is refused" do
     store = Store.new
     store.write("options", { "nested" => [{ "_cabby_gid" => "gid://dummy/User/1" }] })

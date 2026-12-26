@@ -43,6 +43,16 @@ class JwtTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "Global ID strings and symbols, alone or nested, are encoded as strings with no lookup" do
+    with_cabby_config(secret: "s3cret") do
+      assert_no_lookups do
+        global_id_values.each do |value, read_back|
+          assert_equal({ "tenant" => read_back }, JSON.parse(decode(Cabby.jwt(tenant: value), "s3cret")["ext"]))
+        end
+      end
+    end
+  end
+
   test "an identifier the connection does not declare is an error" do
     with_cabby_config(secret: "s3cret") do
       error = assert_raises(ArgumentError) { Cabby.jwt(user: User.find(1)) }

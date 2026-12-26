@@ -39,6 +39,19 @@ class StateRoundTripTest < ActionDispatch::IntegrationTest
     assert_equal({ "room" => "String", "locale" => "String" }, transmissions(classes).first["message"])
   end
 
+  test "Global ID strings, alone or nested, go through the server and back with no lookup" do
+    assert_no_lookups do
+      global_id_strings.each do |string|
+        sent = { "room" => string, "settings" => { "list" => [string], "pinned" => string }, "locale" => string }
+        env = perform("remember", sent, identifiers: "{}", istate: {})["env"]
+        recalled = perform("recall", {}, identifiers: "{}", istate: env["istate"], cstate: env["cstate"])
+
+        assert_equal sent.merge("member" => nil), transmissions(recalled).first["message"]
+        assert_equal({ "cstate" => {}, "istate" => {} }, recalled["env"], "nothing changed")
+      end
+    end
+  end
+
   test "a value changed in place is sent back" do
     answer = perform("touch_settings", {}, istate: { "settings" => '{"a":1}' })
 
@@ -67,8 +80,8 @@ class StateRoundTripTest < ActionDispatch::IntegrationTest
 
   private
 
-  def perform(action, data, istate:, cstate: nil)
-    command("message", @id, identifiers: ALICE, data: data.merge("action" => action), istate: istate,
+  def perform(action, data, istate:, cstate: nil, identifiers: ALICE)
+    command("message", @id, identifiers: identifiers, data: data.merge("action" => action), istate: istate,
                             cstate: cstate)
   end
 end

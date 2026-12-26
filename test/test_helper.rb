@@ -4,6 +4,7 @@ $LOAD_PATH.unshift File.expand_path("../lib", __dir__)
 require_relative "dummy/config/environment"
 require "rails/test_help"
 require "rack/mock"
+require "support/global_id_lookups"
 
 # What the dummy app booted with (its config/cabby.yml); tests then set what they need, and
 # nothing comes from the developer's shell.
@@ -107,6 +108,7 @@ end
 module ActiveSupport
   class TestCase
     include CabbyTestHelpers
+    include GlobalIdLookups::Helpers
 
     setup do
       Events.clear

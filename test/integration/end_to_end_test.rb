@@ -84,10 +84,14 @@ class EndToEndTest < ActiveSupport::TestCase
     start_cabby
     client = subscribed_client(user_id: 1)
 
-    client.perform(CHAT, "remember", room: "gid://dummy/User/2", locale: "gid://dummy/User/2")
-    client.perform(CHAT, "state_classes")
+    lookups = record_lookups do
+      client.perform(CHAT, "remember", room: "gid://dummy/User/2", locale: "gid://dummy/User/2")
+      client.perform(CHAT, "state_classes")
 
-    assert_equal({ "room" => "String", "locale" => "String" }, client.receive["message"])
+      assert_equal({ "room" => "String", "locale" => "String" }, client.receive["message"])
+    end
+
+    assert_equal ["gid://dummy/User/1"], lookups.uniq, "only the client's own user is looked up"
   end
 
   test "a rejected subscription starts no streams" do

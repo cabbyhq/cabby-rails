@@ -70,6 +70,22 @@ class SubscriptionAdapterTest < ActionDispatch::IntegrationTest
     assert_equal connected["identifiers"], @recorder.payloads.sole.dig("payload", "identifier")
   end
 
+  test "a remote disconnect by a Global ID string or symbol sends the string /connect answered, with no lookup" do
+    assert_no_lookups do
+      global_id_strings.each do |string|
+        answered = connect!(query: "anonymous=1", headers: { "x-tenant" => string })["identifiers"]
+
+        [string, string.to_sym].each do |tenant|
+          @recorder.sent.clear
+          ActionCable.server.remote_connections.where(current_user: nil, tenant: tenant, visit: nil).disconnect
+
+          assert_equal [{ "command" => "disconnect", "payload" => { "identifier" => answered, "reconnect" => true } }],
+                       @recorder.payloads
+        end
+      end
+    end
+  end
+
   test "every declared identifier is required, as in Action Cable" do
     assert_raises(ActionCable::RemoteConnections::RemoteConnection::InvalidIdentifiersError) do
       ActionCable.server.remote_connections.where(current_user: User.find(1))

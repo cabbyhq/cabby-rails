@@ -67,6 +67,33 @@ class ConnectTest < ActionDispatch::IntegrationTest
                  transmissions(performed).first["message"])
   end
 
+  test "Global ID strings in identifiers stay strings on later calls, with no lookup" do
+    id = identifier("ChatChannel", room: "lobby")
+    assert_no_lookups do
+      global_id_strings.each do |string|
+        identifiers = connect!(query: "anonymous=1", headers: { "x-tenant" => string })["identifiers"]
+        performed = command("message", id, identifiers: identifiers, data: { "action" => "identity" })
+
+        assert_equal({ tenant: string }.to_json, identifiers)
+        assert_equal({ "tenant" => string, "tenant_class" => "String" }, transmissions(performed).first["message"])
+      end
+    end
+  end
+
+  test "Global ID strings in the Rails session stay strings, with no lookup" do
+    rack_env = Cabby::Rails::RPC::RackEnv
+    assert_no_lookups do
+      global_id_strings.each do |string|
+        cookie = login_cookies(session_user_id: string)
+        env = rack_env.build("ws://example.com/cable", "cookie" => cookie)
+
+        assert_equal string, rack_env.with_session(env) { ActionDispatch::Request.new(env).session[:user_id] }
+        assert_equal RpcHelpers::STATUS[:failure], rpc(:connect, "env" => cable_env(cookie: cookie))["status"],
+                     "the string names no user"
+      end
+    end
+  end
+
   test "nil identifiers are left out" do
     answer = connect!(query: "anonymous=1")
 

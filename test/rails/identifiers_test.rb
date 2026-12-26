@@ -85,6 +85,20 @@ class IdentifiersTest < ActiveSupport::TestCase
     assert_equal 0, User.finds
   end
 
+  test "Global ID strings and symbols, alone or nested, are restored as strings with no lookup" do
+    assert_no_lookups do
+      global_id_values.each do |value, read_back|
+        original = Identifiers.dump(build(BA, tenant: value))
+        restored = BA.allocate
+        Identifiers.restore(restored, original)
+
+        assert_equal read_back, restored.tenant
+        assert_equal original, Identifiers.dump(restored)
+        assert_equal original, Identifiers.encode(tenant: value)
+      end
+    end
+  end
+
   test "the record tag is looked up only as a one-key object" do
     restored = BA.allocate
     Identifiers.restore(restored, '{"tenant":{"_cabby_gid":"gid://dummy/User/1","other":1}}')
